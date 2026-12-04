@@ -1,0 +1,3096 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#EA580C" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="NEY OVOS" />
+  <link id="pwaManifestLink" rel="manifest" href="" />
+  <link id="pwaAppleIconLink" rel="apple-touch-icon" href="" />
+  <title>NEY OVOS — Ovos Frescos Direto do Produtor</title>
+
+  <!-- Fonte Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Biblioteca QRCode via CDN para renderização de QR Code válido -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <script>
+    // Configuração de tema e cores laranja profissionais do Tailwind CSS
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#FFF7ED',
+              100: '#FFEDD5',
+              200: '#FED7AA',
+              300: '#FDBA74',
+              400: '#FB923C',
+              500: '#F97316',
+              600: '#EA580C',
+              700: '#C2410C',
+              800: '#9A3412',
+              900: '#7C2D12',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-store: #FFF8F1;
+      --surface-card: #FFFFFF;
+      --surface-tint: #FFF2E5;
+      --text-main: #1C1410;
+      --text-muted: #6B5B50;
+      --accent-primary: #EA580C;
+      --accent-deep: #C2410C;
+      --border-soft: #FED7AA;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-store);
+      background-image:
+        radial-gradient(circle at 12% 0%, rgba(249, 115, 22, 0.09) 0%, transparent 42%),
+        radial-gradient(circle at 88% 8%, rgba(234, 88, 12, 0.07) 0%, transparent 38%);
+      color: var(--text-main);
+      overflow-x: hidden;
+    }
+
+    /* Estilização suave para scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #FFF7ED;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #FDBA74;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #F97316;
+    }
+
+    /* Centralização do QR Code gerado pela biblioteca qrcodejs */
+    #pixQrContainer img,
+    #pixQrContainer canvas,
+    #adminPreviewQr img,
+    #adminPreviewQr canvas {
+      margin: 0 auto;
+      border-radius: 12px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#FFFBF7] text-stone-900">
+
+  <!-- Toast / Caixa de Notificação (sem uso de alert/confirm) -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+  <!-- ==================== CABEÇALHO SUPERIOR ==================== -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-orange-200/80 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-3">
+
+      <!-- Logo + Nome da Empresa (clique 5x abre o Painel ADM oculto) -->
+      <div id="headerLogoTrigger" role="button" tabindex="0" title="NEY OVOS" class="flex items-center gap-3 min-w-0 group cursor-pointer select-none">
+        <div id="headerLogoWrapper" class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-orange-500 to-orange-600 flex items-center justify-center shadow-md shadow-orange-500/20 overflow-hidden shrink-0 border border-orange-200">
+          <img id="headerLogoImg" src="" alt="Logo NEY OVOS" class="w-full h-full object-cover hidden" onerror="handleLogoError()" />
+          <svg id="headerLogoDefault" class="w-7 h-7 text-white" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2C7.8 2 4 8.2 4 13.8C4 18.4 7.6 22 12 22C16.4 22 20 18.4 20 13.8C20 8.2 16.2 2 12 2ZM12 19.5C9 19.5 6.5 17 6.5 13.8C6.5 9.6 9.4 4.8 12 4.5C14.6 4.8 17.5 9.6 17.5 13.8C17.5 17 15 19.5 12 19.5Z"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <span id="headerStoreName" class="block text-lg sm:text-xl font-extrabold tracking-tight text-stone-900 group-hover:text-orange-600 transition truncate">
+            NEY OVOS
+          </span>
+          <span id="headerStoreTagline" class="hidden sm:block text-xs text-stone-500 truncate">
+            Frescor, qualidade e entrega rápida
+          </span>
+        </div>
+      </div>
+
+      <!-- Ações Direitas: Botão Instalar App + Botão Carrinho -->
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <button
+          id="installAppBtn"
+          type="button"
+          class="hidden items-center gap-1.5 px-3 sm:px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-300 active:scale-95 transition cursor-pointer"
+          title="Instalar aplicativo NEY OVOS no celular ou computador"
+        >
+          <span>📲</span>
+          <span class="hidden sm:inline">Instalar App</span>
+        </button>
+
+        <button
+          id="openCartBtn"
+          type="button"
+          class="relative inline-flex items-center gap-2 px-3.5 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 hover:from-orange-700 hover:to-orange-600 text-white shadow-md shadow-orange-600/25 active:scale-95 transition cursor-pointer"
+        >
+          <svg class="w-4 h-4 sm:w-5 sm:h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+          </svg>
+          <span class="hidden sm:inline">Carrinho</span>
+          <span id="cartBadgeCount" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-white text-orange-600 text-xs font-extrabold">
+            0
+          </span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== CONTEÚDO PRINCIPAL ==================== -->
+  <main id="topo" class="flex-1">
+
+    <!-- HERO / BANNER PRINCIPAL -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-8 pb-8">
+      <div class="relative rounded-3xl overflow-hidden bg-gradient-to-br from-orange-700 via-orange-600 to-amber-500 text-white shadow-xl shadow-orange-600/20 border border-orange-400/40">
+
+        <!-- Imagem de Capa carregada pelo ADM (opcional) -->
+        <img
+          id="heroBannerImg"
+          src=""
+          alt="Capa NEY OVOS"
+          class="hidden absolute inset-0 w-full h-full object-cover"
+          onerror="handleBannerError()"
+        />
+
+        <!-- Camada de conteúdo -->
+        <div id="heroOverlay" class="relative z-10 p-6 sm:p-10 lg:p-14 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8 min-h-[360px] sm:min-h-[410px]">
+          <div class="max-w-2xl space-y-4">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/20 backdrop-blur-sm border border-white/30 text-xs sm:text-sm font-bold tracking-wide">
+              <span>🥚</span>
+              <span id="heroBadgeText">Produção diária • Seleção rigorosa</span>
+            </div>
+
+            <h1 id="heroTitle" class="text-3xl sm:text-5xl font-black tracking-tight leading-[1.1]">
+              NEY OVOS: Frescor e qualidade na sua mesa todo dia
+            </h1>
+
+            <p id="heroSubtitle" class="text-sm sm:text-lg text-orange-50/95 leading-relaxed max-w-xl">
+              Bandejas de ovos brancos, vermelhos, caipiras, jumbo e codorna com entrega rápida e pagamento facilitado via Pix no carrinho ou na entrega.
+            </p>
+
+            <div class="flex flex-wrap items-center gap-3 pt-2">
+              <a
+                href="#catalogo"
+                class="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-white text-orange-600 hover:bg-orange-50 font-extrabold text-sm sm:text-base shadow-lg transition active:scale-95"
+              >
+                <span>Ver Catálogo de Ovos</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                </svg>
+              </a>
+
+              <button
+                type="button"
+                onclick="openCartDrawer()"
+                class="inline-flex items-center gap-2 px-5 py-3.5 rounded-2xl bg-orange-700/60 hover:bg-orange-700/80 border border-white/30 text-white font-bold text-sm sm:text-base transition active:scale-95 cursor-pointer"
+              >
+                <span>Meu Carrinho</span>
+                <span id="heroCartCount" class="px-2 py-0.5 rounded-full bg-white/20 text-xs font-extrabold">0</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Cartão de Destaque Lateral -->
+          <div class="w-full lg:w-80 bg-white/15 backdrop-blur-md border border-white/25 rounded-2xl p-5 space-y-3 shrink-0">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-orange-100">Pagamento Pix</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-emerald-400/25 border border-emerald-200/40 text-xs font-bold text-white">
+                QR Code EMV
+              </span>
+            </div>
+            <p class="text-sm font-semibold text-white leading-snug">
+              Escolha pagar com <span class="underline decoration-orange-200">Pix pelo Carrinho</span> (com QR Code gerado na hora) ou <span class="underline decoration-orange-200">Pix na Entrega</span>.
+            </p>
+            <div class="pt-2 border-t border-white/20 text-xs text-orange-100 space-y-1">
+              <p><strong class="text-white">Região:</strong> <span id="heroRegionText">Entrega rápida na cidade e região</span></p>
+              <p><strong class="text-white">Atendimento:</strong> <span id="heroHoursText">Seg a Sáb • 07h às 19h</span></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FILTROS E CATÁLOGO DE PRODUTOS -->
+    <section id="catalogo" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+        <div>
+          <span class="text-xs font-extrabold uppercase tracking-wider text-orange-600">Catálogo Completo</span>
+          <h2 class="text-2xl sm:text-3xl font-black text-stone-900 tracking-tight mt-1">
+            Escolha suas bandejas e pacotes
+          </h2>
+          <p class="text-sm sm:text-base text-stone-600 mt-1">
+            Adicione ao carrinho e finalize seu pedido em poucos cliques.
+          </p>
+        </div>
+
+        <!-- Categorias (renderizadas dinamicamente a partir dos produtos) -->
+        <div id="categoryFilters" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- Grade de Produtos -->
+      <div id="productsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+    </section>
+
+    <!-- COMO PEDIR / DIFERENCIAIS -->
+    <section id="como-comprar" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+      <div class="bg-white rounded-3xl border border-orange-200/80 p-6 sm:p-10 shadow-sm">
+        <div class="max-w-2xl mb-8">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-orange-600">Simples e Rápido</span>
+          <h2 class="text-2xl sm:text-3xl font-black text-stone-900 tracking-tight mt-1">
+            Como funciona o seu pedido na NEY OVOS
+          </h2>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="p-5 rounded-2xl bg-orange-50/70 border border-orange-100">
+            <div class="w-10 h-10 rounded-xl bg-orange-600 text-white font-black flex items-center justify-center mb-4">1</div>
+            <h3 class="font-extrabold text-stone-900 text-base mb-1.5">Monte seu carrinho</h3>
+            <p class="text-sm text-stone-600 leading-relaxed">
+              Escolha quantas bandejas de 30 ovos ou pacotes de codorna desejar. O subtotal e o total atualizam na hora.
+            </p>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-orange-50/70 border border-orange-100">
+            <div class="w-10 h-10 rounded-xl bg-orange-600 text-white font-black flex items-center justify-center mb-4">2</div>
+            <h3 class="font-extrabold text-stone-900 text-base mb-1.5">Escolha o tipo de Pix</h3>
+            <p class="text-sm text-stone-600 leading-relaxed">
+              Pague agora via <strong>Pix pelo Carrinho</strong> (com QR Code EMV válido e Pix Copia e Cola) ou prefira <strong>Pix na Entrega</strong>.
+            </p>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-orange-50/70 border border-orange-100">
+            <div class="w-10 h-10 rounded-xl bg-orange-600 text-white font-black flex items-center justify-center mb-4">3</div>
+            <h3 class="font-extrabold text-stone-900 text-base mb-1.5">Confirme no WhatsApp</h3>
+            <p class="text-sm text-stone-600 leading-relaxed">
+              Envie o resumo completo do pedido direto para o WhatsApp da loja com itens, valores e forma de pagamento selecionada.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== RODAPÉ ==================== -->
+  <footer id="contato" class="bg-[#23140B] text-orange-100/85 mt-8 border-t-4 border-orange-600">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-1 md:grid-cols-3 gap-8">
+      <div>
+        <h3 id="footerStoreName" class="text-xl font-black text-white">NEY OVOS</h3>
+        <p id="footerStoreNotice" class="text-sm text-stone-400 mt-2 leading-relaxed">
+          Ovos selecionados com procedência garantida para sua casa, padaria, lanchonete ou comércio.
+        </p>
+      </div>
+
+      <div class="space-y-1.5 text-sm">
+        <h4 class="font-bold text-white uppercase tracking-wider text-xs mb-2">Atendimento e Entrega</h4>
+        <p><span class="text-stone-400">WhatsApp:</span> <span id="footerWhatsapp" class="font-semibold text-orange-400">(19) 99999-9999</span></p>
+        <p><span class="text-stone-400">Região/Endereço:</span> <span id="footerAddress" class="text-stone-200">Limeira e região - SP</span></p>
+        <p><span class="text-stone-400">Horário:</span> <span id="footerHours" class="text-stone-200">Seg a Sáb • 07h às 19h</span></p>
+      </div>
+
+      <div class="flex flex-col justify-between items-start md:items-end gap-4">
+        <div class="md:text-right">
+          <span class="inline-block px-3 py-1 rounded-full bg-orange-500/20 text-orange-300 text-xs font-bold border border-orange-500/30">
+            Ovos Frescos Selecionados
+          </span>
+          <p class="text-xs text-stone-400 mt-2">
+            Pagamento facilitado via Pix no carrinho ou na entrega.
+          </p>
+        </div>
+      </div>
+    </div>
+    <div class="border-t border-stone-800 py-4 text-center text-xs text-stone-500">
+      © <span id="currentYear"></span> <span id="footerCopyrightName">NEY OVOS</span>. Todos os direitos reservados.
+    </div>
+  </footer>
+
+  <!-- ==================== GAVETA / MODAL DO CARRINHO E CHECKOUT ==================== -->
+  <div id="cartDrawerOverlay" class="fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-xs hidden justify-end">
+    <div id="cartDrawerPanel" class="w-full max-w-lg bg-white h-full flex flex-col shadow-2xl overflow-hidden">
+
+      <!-- Cabeçalho do Carrinho -->
+      <div class="px-5 py-4 bg-gradient-to-r from-orange-500 to-orange-600 text-white flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+          </svg>
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold leading-tight">Seu Carrinho</h2>
+            <p class="text-xs text-orange-100">Confira os itens e escolha o Pix</p>
+          </div>
+        </div>
+        <button
+          id="closeCartBtn"
+          type="button"
+          class="p-2 rounded-xl bg-white/15 hover:bg-white/25 text-white transition cursor-pointer"
+          aria-label="Fechar carrinho"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Corpo Rolável do Carrinho -->
+      <div class="flex-1 overflow-y-auto p-5 space-y-6">
+
+        <!-- Lista de Itens -->
+        <div id="cartItemsContainer" class="space-y-3"></div>
+
+        <!-- Seção de Checkout e Pagamento Pix (visível quando há itens) -->
+        <div id="checkoutSection" class="hidden space-y-5 pt-4 border-t border-stone-200">
+
+          <!-- Resumo de Valores -->
+          <div class="bg-orange-50/80 border border-orange-200/80 rounded-2xl p-4 space-y-2 text-sm">
+            <div class="flex justify-between text-stone-600">
+              <span>Subtotal dos itens</span>
+              <span id="cartSubtotalText" class="font-bold text-stone-800">R$ 0,00</span>
+            </div>
+            <div class="flex justify-between text-stone-600">
+              <span>Taxa de entrega</span>
+              <span class="font-bold text-emerald-700">A combinar / Grátis local</span>
+            </div>
+            <div class="pt-2 border-t border-orange-200 flex justify-between items-center text-base">
+              <span class="font-extrabold text-stone-900">Total do Pedido</span>
+              <span id="cartTotalText" class="text-xl font-black text-orange-600">R$ 0,00</span>
+            </div>
+          </div>
+
+          <!-- Dados rápidos do cliente -->
+          <div class="space-y-3">
+            <h3 class="text-sm font-extrabold text-stone-900 uppercase tracking-wider">Seus Dados para Entrega</h3>
+            <div>
+              <label for="customerName" class="block text-xs font-bold text-stone-700 mb-1">Seu Nome *</label>
+              <input
+                id="customerName"
+                type="text"
+                placeholder="Ex: Maria Silva"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none text-sm"
+              />
+            </div>
+            <div>
+              <label for="customerAddress" class="block text-xs font-bold text-stone-700 mb-1">Endereço / Bairro *</label>
+              <input
+                id="customerAddress"
+                type="text"
+                placeholder="Ex: Rua das Flores, 120 - Centro"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none text-sm"
+              />
+            </div>
+          </div>
+
+          <!-- Seleção da Forma de Pagamento Pix -->
+          <div class="space-y-2.5">
+            <h3 class="text-sm font-extrabold text-stone-900 uppercase tracking-wider">Forma de Pagamento Pix</h3>
+
+            <div id="paymentMethodsContainer" class="grid grid-cols-1 gap-2.5">
+              <!-- Opção 1: PIX PELO CARRINHO -->
+              <label id="optionPixCart" class="flex items-start gap-3 p-3.5 rounded-2xl border-2 border-orange-500 bg-orange-50/70 cursor-pointer transition">
+                <input type="radio" name="pixMethod" value="PIX_CARRINHO" class="mt-1 accent-orange-600" checked />
+                <div class="flex-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-sm font-extrabold text-stone-900">PIX PELO CARRINHO</span>
+                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-orange-600 text-white">QR Code na hora</span>
+                  </div>
+                  <p class="text-xs text-stone-600 mt-0.5">
+                    Gera o QR Code Pix e o código Copia e Cola com o valor total do seu pedido agora mesmo.
+                  </p>
+                </div>
+              </label>
+
+              <!-- Opção 2: PIX NA ENTREGA -->
+              <label id="optionPixDelivery" class="flex items-start gap-3 p-3.5 rounded-2xl border-2 border-stone-200 bg-white hover:border-orange-300 cursor-pointer transition">
+                <input type="radio" name="pixMethod" value="PIX_ENTREGA" class="mt-1 accent-orange-600" />
+                <div class="flex-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-sm font-extrabold text-stone-900">PIX NA ENTREGA</span>
+                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-stone-100 text-stone-700">Pague ao receber</span>
+                  </div>
+                  <p class="text-xs text-stone-600 mt-0.5">
+                    O pagamento via Pix será realizado diretamente no momento em que o pedido for entregue.
+                  </p>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Painel Dinâmico quando PIX PELO CARRINHO está selecionado -->
+          <div id="pixCartBox" class="rounded-2xl border-2 border-orange-300 bg-orange-50/50 p-4 space-y-4">
+            <div class="text-center">
+              <span class="inline-block text-xs font-extrabold uppercase tracking-wider text-orange-700 bg-orange-100 px-3 py-1 rounded-full">
+                QR Code Pix Gerado
+              </span>
+              <p class="text-xs text-stone-600 mt-1.5">
+                Escaneie com o app do seu banco ou copie o código Pix abaixo:
+              </p>
+            </div>
+
+            <!-- Container onde a biblioteca QRCode desenha o QR Code -->
+            <div class="bg-white p-4 rounded-2xl border border-orange-200 shadow-xs flex flex-col items-center justify-center">
+              <div id="pixQrContainer"></div>
+              <p id="pixQrAmountLabel" class="mt-3 text-sm font-black text-stone-900">Valor: R$ 0,00</p>
+              <p id="pixQrReceiverLabel" class="text-[11px] text-stone-500 mt-0.5">Recebedor: NEY OVOS</p>
+            </div>
+
+            <!-- Pix Copia e Cola -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <label for="pixCopyPasteCode" class="text-xs font-bold text-stone-700">Código Pix Copia e Cola (EMV)</label>
+                <button
+                  id="copyPixCodeBtn"
+                  type="button"
+                  class="inline-flex items-center gap-1 text-xs font-extrabold text-orange-600 hover:text-orange-700 cursor-pointer"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                  </svg>
+                  <span>Copiar Código</span>
+                </button>
+              </div>
+              <textarea
+                id="pixCopyPasteCode"
+                rows="3"
+                readonly
+                class="w-full p-2.5 rounded-xl bg-white border border-orange-200 text-[11px] font-mono text-stone-700 resize-none focus:outline-none"
+              ></textarea>
+            </div>
+          </div>
+
+          <!-- Aviso Dinâmico quando PIX NA ENTREGA está selecionado -->
+          <div id="pixDeliveryBox" class="hidden rounded-2xl border border-amber-300 bg-amber-50 p-4 space-y-1.5">
+            <div class="flex items-center gap-2 text-amber-900 font-extrabold text-sm">
+              <span>🚚</span>
+              <span>Pagamento Registrado: PIX NA ENTREGA</span>
+            </div>
+            <p class="text-xs text-amber-800 leading-relaxed">
+              Você selecionou pagar via Pix no momento da entrega. Nenhum QR Code antecipado é exigido agora — o pagamento será feito ao receber seus produtos.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rodapé Fixo do Carrinho -->
+      <div id="cartFooter" class="hidden p-5 border-t border-stone-200 bg-stone-50 shrink-0 space-y-2.5">
+        <button
+          id="finishOrderWhatsappBtn"
+          type="button"
+          class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white font-extrabold text-sm sm:text-base shadow-lg shadow-orange-500/25 flex items-center justify-center gap-2 active:scale-[0.99] transition cursor-pointer"
+        >
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M20.52 3.48A11.82 11.82 0 0012.07 0C5.5 0 .16 5.34.16 11.91c0 2.1.55 4.15 1.6 5.96L0 24l6.3-1.65a11.87 11.87 0 005.77 1.47h.01c6.57 0 11.91-5.34 11.91-11.91 0-3.18-1.24-6.17-3.47-8.43zM12.08 21.8a9.87 9.87 0 01-5.03-1.38l-.36-.21-3.74.98 1-3.65-.23-.37a9.85 9.85 0 01-1.51-5.26c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.12 1.03 6.99 2.9a9.83 9.83 0 012.89 7c0 5.45-4.44 9.88-9.91 9.88zm5.43-7.4c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.95 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.05 1.02-1.05 2.49s1.07 2.89 1.22 3.09c.15.2 2.11 3.22 5.11 4.52.71.31 1.27.49 1.7.63.72.23 1.37.2 1.89.12.58-.09 1.76-.72 2.01-1.41.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.35z"/>
+          </svg>
+          <span>Finalizar Pedido no WhatsApp</span>
+        </button>
+        <button
+          id="clearCartBtn"
+          type="button"
+          class="w-full py-2 text-xs font-bold text-stone-500 hover:text-red-600 transition cursor-pointer"
+        >
+          Limpar carrinho
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL DO PAINEL ADM ==================== -->
+  <div id="adminModalOverlay" class="fixed inset-0 z-50 bg-stone-950/65 backdrop-blur-xs hidden items-center justify-center p-3 sm:p-6 overflow-y-auto">
+    <div class="w-full max-w-4xl bg-white rounded-3xl shadow-2xl border border-orange-100 overflow-hidden my-auto max-h-[92vh] flex flex-col">
+
+      <!-- Topo do Painel ADM -->
+      <div class="px-5 sm:px-7 py-4 bg-gradient-to-r from-orange-600 to-orange-500 text-white flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center font-black">
+            ADM
+          </div>
+          <div>
+            <h2 class="text-base sm:text-xl font-black tracking-tight">Painel Administrativo — NEY OVOS</h2>
+            <p class="text-xs text-orange-100">Configure pagamentos Pix, produtos, dados da empresa, logo e capa</p>
+          </div>
+        </div>
+        <button
+          id="closeAdminBtn"
+          type="button"
+          class="p-2 rounded-xl bg-white/15 hover:bg-white/25 text-white transition cursor-pointer"
+          aria-label="Fechar Painel ADM"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Tela de Login Simples com Senha Configurável -->
+      <div id="adminLoginScreen" class="p-6 sm:p-10 flex-1 overflow-y-auto flex items-center justify-center">
+        <div class="w-full max-w-md bg-orange-50/60 border border-orange-200 rounded-3xl p-6 sm:p-8 space-y-5">
+          <div class="text-center space-y-1.5">
+            <span class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-orange-600 text-white font-black text-lg shadow-md">
+              🔐
+            </span>
+            <h3 class="text-xl font-black text-stone-900">Acesso Restrito do Administrador</h3>
+            <p class="text-xs sm:text-sm text-stone-600">
+              Digite a senha do painel para configurar a loja.
+            </p>
+          </div>
+
+          <form id="adminLoginForm" class="space-y-4">
+            <div>
+              <label for="adminPasswordInput" class="block text-xs font-bold text-stone-700 mb-1.5">
+                Senha do Painel ADM
+              </label>
+              <input
+                id="adminPasswordInput"
+                type="password"
+                placeholder="Digite a senha (padrão: 1234)"
+                class="w-full px-4 py-3 rounded-xl border border-stone-300 bg-white focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none text-sm font-semibold"
+              />
+              <p id="adminLoginError" class="hidden text-xs font-bold text-red-600 mt-1.5">
+                Senha incorreta. Tente novamente ou use o botão rápido de teste.
+              </p>
+            </div>
+
+            <button
+              type="submit"
+              class="w-full py-3 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-extrabold text-sm shadow-md transition cursor-pointer"
+            >
+              Entrar no Painel ADM
+            </button>
+          </form>
+
+          <div class="pt-3 border-t border-orange-200/80 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
+            <span class="text-stone-600">Senha padrão: <strong class="text-stone-900">1234</strong></span>
+            <button
+              id="quickFillAdminBtn"
+              type="button"
+              class="px-3.5 py-2 rounded-xl bg-white hover:bg-orange-100 text-orange-700 font-extrabold border border-orange-300 transition cursor-pointer"
+            >
+              ⚡ Preencher e Entrar (Teste)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Conteúdo Autenticado do Painel ADM -->
+      <div id="adminDashboardScreen" class="hidden flex-1 flex flex-col overflow-hidden">
+
+        <!-- Abas do Painel ADM -->
+        <div class="px-5 sm:px-7 pt-4 bg-stone-50 border-b border-stone-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <div class="flex flex-wrap gap-2">
+            <button
+              type="button"
+              data-admin-tab="pagamento"
+              class="admin-tab-btn px-4 py-2.5 rounded-t-2xl text-xs sm:text-sm font-extrabold bg-white text-orange-600 border-t border-x border-stone-200 cursor-pointer"
+            >
+              💳 Pagamento Pix
+            </button>
+            <button
+              type="button"
+              data-admin-tab="produtos"
+              class="admin-tab-btn px-4 py-2.5 rounded-t-2xl text-xs sm:text-sm font-bold text-stone-600 hover:text-orange-600 cursor-pointer"
+            >
+              🥚 Produtos
+            </button>
+            <button
+              type="button"
+              data-admin-tab="empresa"
+              class="admin-tab-btn px-4 py-2.5 rounded-t-2xl text-xs sm:text-sm font-bold text-stone-600 hover:text-orange-600 cursor-pointer"
+            >
+              🏢 Dados da Empresa
+            </button>
+            <button
+              type="button"
+              data-admin-tab="aparencia"
+              class="admin-tab-btn px-4 py-2.5 rounded-t-2xl text-xs sm:text-sm font-bold text-stone-600 hover:text-orange-600 cursor-pointer"
+            >
+              🖼️ Logo e Capa
+            </button>
+          </div>
+
+          <button
+            id="lockAdminBtn"
+            type="button"
+            class="mb-2 px-3 py-1.5 rounded-xl text-xs font-bold text-stone-600 hover:text-red-600 hover:bg-red-50 transition cursor-pointer"
+          >
+            Bloquear Painel
+          </button>
+        </div>
+
+        <!-- Corpo Rolável das Abas -->
+        <div class="flex-1 overflow-y-auto p-5 sm:p-7 space-y-6">
+
+          <!-- ==================== ABA 1: PAGAMENTO PIX ==================== -->
+          <div id="adminTabPagamento" class="admin-tab-panel space-y-6">
+            <div class="bg-orange-50/70 border border-orange-200 rounded-2xl p-4 sm:p-5 space-y-4">
+              <div>
+                <h3 class="text-base sm:text-lg font-black text-stone-900">Formas de Pagamento por Pix</h3>
+                <p class="text-xs sm:text-sm text-stone-600">
+                  Ative ou configure as duas modalidades disponíveis para os clientes no carrinho.
+                </p>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Toggle PIX PELO CARRINHO -->
+                <div class="bg-white p-4 rounded-2xl border border-orange-200 space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-extrabold text-sm text-stone-900">PIX PELO CARRINHO</span>
+                    <label class="inline-flex items-center cursor-pointer">
+                      <input id="admEnablePixCart" type="checkbox" class="sr-only peer" checked />
+                      <div class="w-11 h-6 bg-stone-300 peer-focus:ring-2 peer-focus:ring-orange-400 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-orange-600 relative"></div>
+                    </label>
+                  </div>
+                  <p class="text-xs text-stone-600">
+                    Gera QR Code EMV válido e código Pix Copia e Cola com o valor total do pedido no carrinho.
+                  </p>
+                </div>
+
+                <!-- Toggle PIX NA ENTREGA -->
+                <div class="bg-white p-4 rounded-2xl border border-orange-200 space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-extrabold text-sm text-stone-900">PIX NA ENTREGA</span>
+                    <label class="inline-flex items-center cursor-pointer">
+                      <input id="admEnablePixDelivery" type="checkbox" class="sr-only peer" checked />
+                      <div class="w-11 h-6 bg-stone-300 peer-focus:ring-2 peer-focus:ring-orange-400 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-orange-600 relative"></div>
+                    </label>
+                  </div>
+                  <p class="text-xs text-stone-600">
+                    Permite ao cliente escolher pagar via Pix apenas na hora da entrega do pedido.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Dados da Chave Pix para Geração EMV / BR Code -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              <div class="lg:col-span-7 bg-white border border-stone-200 rounded-2xl p-4 sm:p-5 space-y-4">
+                <h4 class="font-extrabold text-stone-900 text-sm uppercase tracking-wider">
+                  Dados do Recebedor Pix (Padrão EMV / QR Code)
+                </h4>
+
+                <div>
+                  <label for="admPixKey" class="block text-xs font-bold text-stone-700 mb-1">
+                    Chave Pix (CPF, CNPJ, E-mail, Telefone ou Aleatória) *
+                  </label>
+                  <input
+                    id="admPixKey"
+                    type="text"
+                    placeholder="Ex: 12345678901, (19) 99999-9999 ou contato@neyovos.com.br"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none text-sm"
+                  />
+                  <p id="admPixKeyHelper" class="text-[11px] font-semibold text-orange-700 mt-1">
+                    Dica: para telefone use com DDD e máscara/+/espaços (ex: (19) 99999-9999 ou +5519999999999). Números puros de 11 dígitos são mantidos como CPF/chave numérica.
+                  </p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label for="admPixMerchantName" class="block text-xs font-bold text-stone-700 mb-1">
+                      Nome do Recebedor *
+                    </label>
+                    <input
+                      id="admPixMerchantName"
+                      type="text"
+                      maxlength="25"
+                      placeholder="Ex: NEY OVOS"
+                      class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none text-sm"
+                    />
+                  </div>
+
+                  <div>
+                    <label for="admPixMerchantCity" class="block text-xs font-bold text-stone-700 mb-1">
+                      Cidade do Recebedor *
+                    </label>
+                    <input
+                      id="admPixMerchantCity"
+                      type="text"
+                      maxlength="15"
+                      placeholder="Ex: LIMEIRA"
+                      class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none text-sm"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label for="admPixTxId" class="block text-xs font-bold text-stone-700 mb-1">
+                    Identificador / TxID (opcional)
+                  </label>
+                  <input
+                    id="admPixTxId"
+                    type="text"
+                    maxlength="25"
+                    placeholder="Ex: NEYOVOS"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none text-sm"
+                  />
+                </div>
+
+                <button
+                  id="refreshAdminQrBtn"
+                  type="button"
+                  class="px-4 py-2.5 rounded-xl bg-orange-100 hover:bg-orange-200 text-orange-800 text-xs font-extrabold transition cursor-pointer"
+                >
+                  Atualizar Prévia do QR Code (R$ 45,00)
+                </button>
+              </div>
+
+              <!-- Prévia em Tempo Real do QR Code no ADM -->
+              <div class="lg:col-span-5 bg-stone-50 border border-stone-200 rounded-2xl p-4 sm:p-5 flex flex-col items-center text-center space-y-3">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-stone-500">
+                  Prévia do QR Code Pix (Exemplo R$ 45,00)
+                </span>
+                <div id="adminPreviewQr" class="bg-white p-3 rounded-2xl border border-stone-200"></div>
+                <textarea
+                  id="adminPreviewPayload"
+                  rows="3"
+                  readonly
+                  class="w-full p-2 rounded-xl bg-white border border-stone-200 text-[10px] font-mono text-stone-600 resize-none"
+                ></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- ==================== ABA PRODUTOS (CATÁLOGO COMPLETO) ==================== -->
+          <div id="adminTabProdutos" class="admin-tab-panel hidden space-y-6">
+            <div class="bg-orange-50/70 border border-orange-200 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h3 class="text-base sm:text-lg font-black text-stone-900">Gerenciamento Completo de Produtos</h3>
+                <p class="text-xs sm:text-sm text-stone-600">
+                  Crie novos itens, edite preços, embalagens, estoque, promoções e troque imagens via upload local.
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  id="admNewProductBtn"
+                  type="button"
+                  class="px-4 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-extrabold shadow-sm transition cursor-pointer"
+                >
+                  + Novo Produto
+                </button>
+                <button
+                  id="admRestoreCatalogBtn"
+                  type="button"
+                  class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-stone-100 text-stone-700 border border-stone-300 text-xs font-bold transition cursor-pointer"
+                >
+                  Restaurar Catálogo
+                </button>
+              </div>
+            </div>
+
+            <!-- Formulário de Edição / Criação de Produto -->
+            <div id="admProductEditorCard" class="bg-white border-2 border-orange-200 rounded-2xl p-4 sm:p-6 space-y-5 shadow-xs">
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-stone-100">
+                <div>
+                  <span id="admProductFormModeBadge" class="inline-block px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-700 text-[11px] font-extrabold uppercase tracking-wider mb-1">
+                    Novo Produto
+                  </span>
+                  <h4 id="admProductFormTitle" class="text-base sm:text-lg font-black text-stone-900">
+                    Cadastrar Novo Produto no Catálogo
+                  </h4>
+                </div>
+                <button
+                  id="admCancelEditProductBtn"
+                  type="button"
+                  class="px-3 py-1.5 rounded-xl text-xs font-bold text-stone-600 hover:bg-stone-100 border border-stone-200 transition cursor-pointer"
+                >
+                  Limpar / Novo
+                </button>
+              </div>
+
+              <input id="admProdId" type="hidden" />
+
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- Coluna Esquerda: Upload Local de Imagem + Prévia -->
+                <div class="lg:col-span-4 bg-stone-50 border border-stone-200 rounded-2xl p-4 space-y-3">
+                  <div class="relative h-40 rounded-2xl bg-gradient-to-br from-orange-50 via-amber-50 to-orange-100 border border-orange-100 flex items-center justify-center overflow-hidden">
+                    <img id="admProdImagePreview" src="" alt="Prévia do Produto" class="w-full h-full object-cover hidden" />
+                    <span id="admProdEmojiPreview" class="text-5xl select-none">🥚</span>
+                  </div>
+
+                  <label class="flex flex-col items-center justify-center p-3.5 border-2 border-dashed border-orange-300 hover:border-orange-500 bg-white rounded-xl cursor-pointer transition text-center">
+                    <span class="text-xs font-extrabold text-orange-700">📷 Upload de Imagem Local</span>
+                    <span class="text-[11px] text-stone-500 mt-0.5">PNG, JPG ou WEBP (sem link)</span>
+                    <input id="admProdImageFileInput" type="file" accept="image/*" class="hidden" />
+                  </label>
+
+                  <label class="flex items-center gap-2 text-xs font-semibold text-stone-700 cursor-pointer select-none">
+                    <input id="admProdCompressImage" type="checkbox" class="accent-orange-600 rounded" checked />
+                    <span>Comprimir imagem automaticamente para salvar rápido</span>
+                  </label>
+
+                  <div class="grid grid-cols-2 gap-2 pt-1">
+                    <div>
+                      <label for="admProdEmoji" class="block text-[11px] font-bold text-stone-600 mb-1">Emoji Fallback</label>
+                      <input
+                        id="admProdEmoji"
+                        type="text"
+                        maxlength="4"
+                        placeholder="🥚"
+                        class="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white text-sm text-center"
+                      />
+                    </div>
+                    <div class="flex items-end">
+                      <button
+                        id="admRemoveProdImageBtn"
+                        type="button"
+                        class="w-full py-2 px-3 rounded-xl text-xs font-bold text-red-600 hover:bg-red-50 border border-red-200 bg-white transition cursor-pointer"
+                      >
+                        Remover Foto
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Coluna Direita: Campos Completos do Produto -->
+                <div class="lg:col-span-8 space-y-4">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label for="admProdName" class="block text-xs font-bold text-stone-700 mb-1">Nome do Produto *</label>
+                      <input
+                        id="admProdName"
+                        type="text"
+                        placeholder="Ex: Bandeja 30 Ovos Brancos"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none text-sm"
+                      />
+                    </div>
+
+                    <div>
+                      <label for="admProdCategory" class="block text-xs font-bold text-stone-700 mb-1">Categoria *</label>
+                      <input
+                        id="admProdCategory"
+                        type="text"
+                        list="admCategorySuggestions"
+                        placeholder="Ex: Brancos, Caipiras & Vermelhos, Jumbo & Codorna"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none text-sm"
+                      />
+                      <datalist id="admCategorySuggestions">
+                        <option value="Brancos"></option>
+                        <option value="Caipiras & Vermelhos"></option>
+                        <option value="Jumbo & Codorna"></option>
+                      </datalist>
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                      <label for="admProdPrice" class="block text-xs font-bold text-stone-700 mb-1">Preço (R$) *</label>
+                      <input
+                        id="admProdPrice"
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        placeholder="21.90"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none text-sm font-bold"
+                      />
+                    </div>
+
+                    <div>
+                      <label for="admProdUnit" class="block text-xs font-bold text-stone-700 mb-1">Unidade / Embalagem</label>
+                      <input
+                        id="admProdUnit"
+                        type="text"
+                        placeholder="Ex: Bandeja 30 un"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none text-sm"
+                      />
+                    </div>
+
+                    <div>
+                      <label for="admProdBadge" class="block text-xs font-bold text-stone-700 mb-1">Selo / Badge</label>
+                      <input
+                        id="admProdBadge"
+                        type="text"
+                        placeholder="Ex: Mais Vendido ou Promoção"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none text-sm"
+                      />
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                    <label class="flex items-center gap-2.5 p-3 rounded-xl bg-stone-50 border border-stone-200 cursor-pointer">
+                      <input id="admProdAvailable" type="checkbox" class="accent-orange-600 w-4 h-4" checked />
+                      <span class="text-xs font-bold text-stone-800">Disponível / Em Estoque na Loja</span>
+                    </label>
+
+                    <label class="flex items-center gap-2.5 p-3 rounded-xl bg-orange-50/70 border border-orange-200 cursor-pointer">
+                      <input id="admProdFeatured" type="checkbox" class="accent-orange-600 w-4 h-4" />
+                      <span class="text-xs font-bold text-orange-900">Destaque / Promoção Especial</span>
+                    </label>
+                  </div>
+
+                  <div>
+                    <label for="admProdDescription" class="block text-xs font-bold text-stone-700 mb-1">Descrição Completa</label>
+                    <textarea
+                      id="admProdDescription"
+                      rows="3"
+                      placeholder="Descreva os detalhes, tamanho, frescor e indicação de uso do produto..."
+                      class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none text-sm"
+                    ></textarea>
+                  </div>
+
+                  <div class="flex flex-wrap items-center justify-end gap-3 pt-1">
+                    <button
+                      id="admSaveProductBtn"
+                      type="button"
+                      class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white text-xs sm:text-sm font-extrabold shadow-md shadow-orange-500/20 transition cursor-pointer"
+                    >
+                      Salvar Produto no Catálogo
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Lista de Todos os Produtos Cadastrados -->
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <h4 class="text-sm font-extrabold text-stone-900 uppercase tracking-wider">
+                  Produtos Cadastrados (<span id="admProductsCountLabel">0</span>)
+                </h4>
+              </div>
+              <div id="admProductsListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </div>
+          </div>
+
+          <!-- ==================== ABA 2: DADOS DA EMPRESA ==================== -->
+          <div id="adminTabEmpresa" class="admin-tab-panel hidden space-y-5">
+            <div class="bg-white border border-stone-200 rounded-2xl p-4 sm:p-6 space-y-4">
+              <h3 class="text-base sm:text-lg font-black text-stone-900">Informações da Empresa e Atendimento</h3>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="admStoreName" class="block text-xs font-bold text-stone-700 mb-1">
+                    Nome da Loja *
+                  </label>
+                  <input
+                    id="admStoreName"
+                    type="text"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label for="admWhatsapp" class="block text-xs font-bold text-stone-700 mb-1">
+                    WhatsApp de Pedidos (com DDD) *
+                  </label>
+                  <input
+                    id="admWhatsapp"
+                    type="text"
+                    placeholder="Ex: 19999999999"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none text-sm"
+                  />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="admAddress" class="block text-xs font-bold text-stone-700 mb-1">
+                    Endereço / Região de Entrega
+                  </label>
+                  <input
+                    id="admAddress"
+                    type="text"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label for="admHours" class="block text-xs font-bold text-stone-700 mb-1">
+                    Horário de Funcionamento
+                  </label>
+                  <input
+                    id="admHours"
+                    type="text"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none text-sm"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label for="admHeroTitle" class="block text-xs font-bold text-stone-700 mb-1">
+                  Título Principal da Página
+                </label>
+                <input
+                  id="admHeroTitle"
+                  type="text"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none text-sm"
+                />
+              </div>
+
+              <div>
+                <label for="admNotice" class="block text-xs font-bold text-stone-700 mb-1">
+                  Mensagem / Observação da Loja
+                </label>
+                <textarea
+                  id="admNotice"
+                  rows="3"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none text-sm"
+                ></textarea>
+              </div>
+
+              <div class="pt-2 border-t border-stone-100 max-w-xs">
+                <label for="admPasswordConfig" class="block text-xs font-bold text-stone-700 mb-1">
+                  Senha de Acesso do Painel ADM
+                </label>
+                <input
+                  id="admPasswordConfig"
+                  type="text"
+                  class="w-full px-3.5 py-2 rounded-xl border border-stone-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none text-sm font-semibold"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- ==================== ABA 3: UPLOAD DE LOGO E CAPA ==================== -->
+          <div id="adminTabAparencia" class="admin-tab-panel hidden space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+              <!-- Upload de Logo Local -->
+              <div class="bg-white border border-stone-200 rounded-2xl p-5 space-y-4">
+                <div>
+                  <h4 class="font-extrabold text-stone-900 text-base">Upload da Logo (Arquivo Local)</h4>
+                  <p class="text-xs text-stone-600 mt-0.5">
+                    Selecione uma imagem do seu dispositivo (PNG, JPG ou WEBP). Não é necessário link externo.
+                  </p>
+                </div>
+
+                <label class="flex flex-col items-center justify-center p-5 border-2 border-dashed border-orange-300 hover:border-orange-500 bg-orange-50/50 rounded-2xl cursor-pointer transition text-center">
+                  <span class="text-2xl mb-1">📤</span>
+                  <span class="text-xs font-extrabold text-orange-700">Escolher arquivo de Logo</span>
+                  <span class="text-[11px] text-stone-500 mt-0.5">Recomendado: imagem quadrada</span>
+                  <input id="admLogoFileInput" type="file" accept="image/*" class="hidden" />
+                </label>
+
+                <div class="flex items-center justify-between gap-3 bg-stone-50 p-3 rounded-2xl border border-stone-200">
+                  <div class="flex items-center gap-3">
+                    <img id="admLogoPreviewImg" src="" alt="Prévia Logo" class="w-12 h-12 rounded-xl object-cover bg-orange-100 hidden" />
+                    <div id="admLogoEmptyText" class="text-xs text-stone-500">Nenhuma logo enviada (usando ícone padrão).</div>
+                  </div>
+                  <button
+                    id="removeLogoBtn"
+                    type="button"
+                    class="px-3 py-1.5 rounded-xl text-xs font-bold text-red-600 hover:bg-red-50 border border-red-200 transition cursor-pointer"
+                  >
+                    Remover
+                  </button>
+                </div>
+              </div>
+
+              <!-- Upload de Capa Local -->
+              <div class="bg-white border border-stone-200 rounded-2xl p-5 space-y-4">
+                <div>
+                  <h4 class="font-extrabold text-stone-900 text-base">Upload da Capa / Banner Principal</h4>
+                  <p class="text-xs text-stone-600 mt-0.5">
+                    Envie uma foto ou banner horizontal do seu computador/celular para o topo do site.
+                  </p>
+                </div>
+
+                <label class="flex flex-col items-center justify-center p-5 border-2 border-dashed border-orange-300 hover:border-orange-500 bg-orange-50/50 rounded-2xl cursor-pointer transition text-center">
+                  <span class="text-2xl mb-1">🖼️</span>
+                  <span class="text-xs font-extrabold text-orange-700">Escolher arquivo de Capa</span>
+                  <span class="text-[11px] text-stone-500 mt-0.5">Recomendado: imagem horizontal</span>
+                  <input id="admBannerFileInput" type="file" accept="image/*" class="hidden" />
+                </label>
+
+                <div class="space-y-2 bg-stone-50 p-3 rounded-2xl border border-stone-200">
+                  <img id="admBannerPreviewImg" src="" alt="Prévia Capa" class="w-full h-28 rounded-xl object-cover bg-orange-100 hidden" />
+                  <div class="flex items-center justify-between gap-2">
+                    <span id="admBannerEmptyText" class="text-xs text-stone-500">Nenhuma capa enviada (usando gradiente laranja).</span>
+                    <button
+                      id="removeBannerBtn"
+                      type="button"
+                      class="px-3 py-1.5 rounded-xl text-xs font-bold text-red-600 hover:bg-red-50 border border-red-200 transition cursor-pointer shrink-0"
+                    >
+                      Remover Capa
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Rodapé Fixo do Painel ADM com Salvar e Restaurar Padrão -->
+        <div class="px-5 sm:px-7 py-4 bg-stone-50 border-t border-stone-200 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
+          <button
+            id="restoreDefaultBtn"
+            type="button"
+            class="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-stone-300 bg-white hover:bg-stone-100 text-stone-700 text-xs sm:text-sm font-bold transition cursor-pointer"
+          >
+            Restaurar Padrão
+          </button>
+
+          <div class="w-full sm:w-auto flex items-center gap-2.5">
+            <button
+              id="saveAdminSettingsBtn"
+              type="button"
+              class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white text-xs sm:text-sm font-extrabold shadow-md shadow-orange-500/20 transition cursor-pointer"
+            >
+              Salvar Configurações
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT COMPLETO ==================== -->
+  <script>
+    /**
+     * =========================================================================
+     * CONFIGURAÇÃO PADRÃO E ESTADO GLOBAL (PERSISTIDO NO LOCALSTORAGE)
+     * =========================================================================
+     */
+    const STORAGE_KEY = 'ney_ovos_config_v1';
+    const CART_STORAGE_KEY = 'ney_ovos_cart_v1';
+    const PRODUCTS_STORAGE_KEY = 'ney_ovos_products_v1';
+
+    const DEFAULT_CONFIG = {
+      adminPassword: '1234',
+      storeName: 'NEY OVOS',
+      whatsapp: '19999999999',
+      address: 'Limeira e região - SP',
+      hours: 'Seg a Sáb • 07h às 19h',
+      heroTitle: 'NEY OVOS: Frescor e qualidade na sua mesa todo dia',
+      notice: 'Ovos selecionados com procedência garantida para sua casa, padaria, lanchonete ou comércio.',
+      payment: {
+        enablePixCart: true,
+        enablePixDelivery: true,
+        pixKey: 'contato@neyovos.com.br',
+        merchantName: 'NEY OVOS',
+        merchantCity: 'LIMEIRA',
+        txId: 'NEYOVOS'
+      },
+      appearance: {
+        logoDataUrl: '',
+        bannerDataUrl: ''
+      }
+    };
+
+    const DEFAULT_PRODUCTS = [
+      {
+        id: 'bandeja-30-branco',
+        name: 'Bandeja 30 Ovos Brancos',
+        category: 'Brancos',
+        unit: 'Bandeja 30 un',
+        description: 'Bandeja com 30 ovos brancos frescos selecionados, ideais para o dia a dia e receitas variadas.',
+        price: 21.90,
+        badge: 'Mais Vendido',
+        emoji: '🥚',
+        imageDataUrl: '',
+        available: true,
+        featured: true
+      },
+      {
+        id: 'bandeja-30-vermelho',
+        name: 'Bandeja 30 Ovos Vermelhos',
+        category: 'Caipiras & Vermelhos',
+        unit: 'Bandeja 30 un',
+        description: 'Casca avermelhada e gema encorpada, perfeitos para bolos, massas, cafés da manhã e padarias.',
+        price: 24.50,
+        badge: 'Selecionado',
+        emoji: '🤎',
+        imageDataUrl: '',
+        available: true,
+        featured: false
+      },
+      {
+        id: 'bandeja-30-caipira',
+        name: 'Bandeja 30 Ovos Caipiras',
+        category: 'Caipiras & Vermelhos',
+        unit: 'Bandeja 30 un',
+        description: 'Ovos caipiras com gema vibrante e sabor tradicional da roça para refeições especiais.',
+        price: 29.90,
+        badge: 'Sabor da Roça',
+        emoji: '🌾',
+        imageDataUrl: '',
+        available: true,
+        featured: true
+      },
+      {
+        id: 'bandeja-30-jumbo',
+        name: 'Bandeja 30 Ovos Jumbo',
+        category: 'Jumbo & Codorna',
+        unit: 'Bandeja 30 un',
+        description: 'Ovos de tamanho extra grande, ideais para quem busca maior rendimento por unidade.',
+        price: 27.90,
+        badge: 'Tamanho Extra',
+        emoji: '💪',
+        imageDataUrl: '',
+        available: true,
+        featured: false
+      },
+      {
+        id: 'bandeja-30-codorna',
+        name: 'Bandeja 30 Ovos de Codorna',
+        category: 'Jumbo & Codorna',
+        unit: 'Bandeja 30 un',
+        description: 'Bandeja com 30 ovos de codorna frescos, ótimos para porções, petiscos, saladas e festas.',
+        price: 11.50,
+        badge: 'Prático',
+        emoji: '🐣',
+        imageDataUrl: '',
+        available: true,
+        featured: false
+      },
+      {
+        id: 'combo-60-brancos',
+        name: 'Combo Econômico 60 Ovos Brancos',
+        category: 'Brancos',
+        unit: '2x Bandeja 30 un',
+        description: 'Duas bandejas de 30 ovos brancos com preço especial para famílias grandes ou comércios.',
+        price: 41.00,
+        badge: 'Economia',
+        emoji: '📦',
+        imageDataUrl: '',
+        available: true,
+        featured: true
+      }
+    ];
+
+    /**
+     * Clona objetos/arrays com segurança mesmo em ambientes antigos sem structuredClone.
+     */
+    function deepClone(obj) {
+      try {
+        if (typeof structuredClone === 'function') {
+          return structuredClone(obj);
+        }
+      } catch (_) {}
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    /**
+     * Escapa HTML básico para evitar quebra de atributos/textos.
+     */
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    let appConfig = loadConfig();
+    let products = loadProducts();
+    let cart = loadCart();
+    let selectedCategory = 'todos';
+    let isAdminAuthenticated = false;
+    let adminDraftProductImage = '';
+    let logoClickCount = 0;
+    let logoClickTimer = null;
+    let deferredInstallPrompt = null;
+
+    /**
+     * =========================================================================
+     * SUPORTE A PWA (INSTALAR COMO APP NO CELULAR / COMPUTADOR)
+     * =========================================================================
+     */
+    function generateAppIconDataUrl(size = 512, customLogoDataUrl = '') {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return '';
+
+        const grad = ctx.createLinearGradient(0, 0, size, size);
+        grad.addColorStop(0, '#EA580C');
+        grad.addColorStop(0.55, '#F97316');
+        grad.addColorStop(1, '#F59E0B');
+        ctx.fillStyle = grad;
+
+        const radius = Math.round(size * 0.22);
+        ctx.beginPath();
+        ctx.roundRect(0, 0, size, size, radius);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+        ctx.lineWidth = Math.max(4, Math.round(size * 0.02));
+        ctx.stroke();
+
+        // Desenha um ovo estilizado branco centralizado
+        ctx.save();
+        ctx.translate(size / 2, size * 0.52);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.moveTo(0, -size * 0.28);
+        ctx.bezierCurveTo(
+          size * 0.21, -size * 0.28,
+          size * 0.25, size * 0.05,
+          size * 0.25, size * 0.14
+        );
+        ctx.bezierCurveTo(
+          size * 0.25, size * 0.27,
+          size * 0.14, size * 0.34,
+          0, size * 0.34
+        );
+        ctx.bezierCurveTo(
+          -size * 0.14, size * 0.34,
+          -size * 0.25, size * 0.27,
+          -size * 0.25, size * 0.14
+        );
+        ctx.bezierCurveTo(
+          -size * 0.25, size * 0.05,
+          -size * 0.21, -size * 0.28,
+          0, -size * 0.28
+        );
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        return canvas.toDataURL('image/png');
+      } catch (_) {
+        return customLogoDataUrl || '';
+      }
+    }
+
+    function setupPwaManifestAndWorker() {
+      try {
+        const storeName = appConfig.storeName || 'NEY OVOS';
+        const customLogo = (appConfig.appearance && appConfig.appearance.logoDataUrl) ? appConfig.appearance.logoDataUrl : '';
+        const icon192 = customLogo || generateAppIconDataUrl(192);
+        const icon512 = customLogo || generateAppIconDataUrl(512);
+
+        const appleIconLink = document.getElementById('pwaAppleIconLink');
+        if (appleIconLink && icon192) {
+          appleIconLink.href = icon192;
+        }
+
+        const icons = [];
+        if (icon192) {
+          icons.push({ src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any' });
+        }
+        if (icon512) {
+          icons.push({ src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' });
+        }
+
+        const manifestData = {
+          name: `${storeName} — Ovos Frescos`,
+          short_name: storeName,
+          description: 'Peça ovos frescos direto do produtor com pagamento Pix no carrinho ou na entrega.',
+          start_url: window.location.href,
+          scope: './',
+          display: 'standalone',
+          orientation: 'portrait-primary',
+          background_color: '#FFF8F1',
+          theme_color: '#EA580C',
+          lang: 'pt-BR',
+          icons
+        };
+
+        const manifestLink = document.getElementById('pwaManifestLink');
+        if (manifestLink) {
+          const prevHref = manifestLink.getAttribute('href');
+          if (prevHref && prevHref.startsWith('blob:')) {
+            try { URL.revokeObjectURL(prevHref); } catch (_) {}
+          }
+          const manifestBlob = new Blob([JSON.stringify(manifestData)], { type: 'application/manifest+json' });
+          manifestLink.href = URL.createObjectURL(manifestBlob);
+        }
+      } catch (err) {
+        console.warn('Manifesto PWA não pôde ser gerado:', err);
+      }
+
+      const canRegisterSw =
+        'serviceWorker' in navigator &&
+        (window.location.protocol === 'https:' ||
+          window.location.hostname === 'localhost' ||
+          window.location.hostname === '127.0.0.1');
+
+      if (canRegisterSw) {
+        const swScript = [
+          "const SW_CACHE_NAME = 'ney-ovos-sw-v1';",
+          "self.addEventListener('install', (event) => {",
+          "  event.waitUntil(caches.open(SW_CACHE_NAME).then((cache) => cache.addAll([self.registration.scope])));",
+          "  self.skipWaiting();",
+          "});",
+          "self.addEventListener('activate', (event) => {",
+          "  event.waitUntil(",
+          "    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== SW_CACHE_NAME).map((k) => caches.delete(k))))",
+          "  );",
+          "  self.clients.claim();",
+          "});",
+          "self.addEventListener('fetch', (event) => {",
+          "  if (event.request.method !== 'GET') return;",
+          "  event.respondWith(fetch(event.request).catch(() => caches.match(event.request)));",
+          "});"
+        ].join('\n');
+
+        try {
+          const swBlob = new Blob([swScript], { type: 'application/javascript' });
+          const swUrl = URL.createObjectURL(swBlob);
+          navigator.serviceWorker.register(swUrl, { scope: './' }).catch(() => {});
+        } catch (_) {}
+      }
+    }
+
+    function updateInstallAppButtonVisibility() {
+      const installBtn = document.getElementById('installAppBtn');
+      if (!installBtn) return;
+
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      if (isStandalone) {
+        installBtn.classList.add('hidden');
+        installBtn.classList.remove('inline-flex');
+        return;
+      }
+
+      // Exibe o botão para que o usuário possa instalar via prompt ou instruções no celular/navegador
+      installBtn.classList.remove('hidden');
+      installBtn.classList.add('inline-flex');
+    }
+
+    async function handleInstallAppClick() {
+      const isIos = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice.catch(() => ({ outcome: 'dismissed' }));
+        deferredInstallPrompt = null;
+        if (choice && choice.outcome === 'accepted') {
+          showToast('Aplicativo NEY OVOS instalado com sucesso!');
+          const installBtn = document.getElementById('installAppBtn');
+          if (installBtn) {
+            installBtn.classList.add('hidden');
+            installBtn.classList.remove('inline-flex');
+          }
+        }
+        return;
+      }
+
+      if (isIos) {
+        showToast('No iPhone/iPad: toque em Compartilhar (⬆️) e depois em "Adicionar à Tela de Início".');
+        return;
+      }
+
+      if (window.location.protocol === 'file:') {
+        showToast('Para instalar como App nativo, abra via HTTPS (ex: GitHub Pages) ou use "Adicionar à tela inicial" no menu do navegador.');
+        return;
+      }
+
+      showToast('No navegador, toque no menu (⋮) e selecione "Instalar aplicativo" ou "Adicionar à tela inicial".');
+    }
+
+    /**
+     * Fallback caso a imagem da logo falhe ao carregar.
+     */
+    function handleLogoError() {
+      const logoImg = document.getElementById('headerLogoImg');
+      const logoDefault = document.getElementById('headerLogoDefault');
+      if (logoImg) {
+        logoImg.classList.add('hidden');
+        logoImg.removeAttribute('src');
+      }
+      if (logoDefault) {
+        logoDefault.classList.remove('hidden');
+      }
+      if (appConfig && appConfig.appearance) {
+        appConfig.appearance.logoDataUrl = '';
+      }
+    }
+
+    /**
+     * Fallback caso a imagem da capa/banner falhe ao carregar.
+     */
+    function handleBannerError() {
+      const bannerImg = document.getElementById('heroBannerImg');
+      if (bannerImg) {
+        bannerImg.classList.add('hidden');
+        bannerImg.removeAttribute('src');
+      }
+      if (appConfig && appConfig.appearance) {
+        appConfig.appearance.bannerDataUrl = '';
+      }
+    }
+
+    /**
+     * Carrega produtos do localStorage com fallback seguro para DEFAULT_PRODUCTS.
+     */
+    function loadProducts() {
+      try {
+        const raw = localStorage.getItem(PRODUCTS_STORAGE_KEY);
+        if (!raw) return deepClone(DEFAULT_PRODUCTS);
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed) || parsed.length === 0) {
+          return deepClone(DEFAULT_PRODUCTS);
+        }
+        return parsed.map((item, idx) => ({
+          id: String(item.id || `produto-${idx + 1}-${Date.now()}`),
+          name: String(item.name || 'Produto NEY OVOS').trim(),
+          category: String(item.category || 'Brancos').trim(),
+          unit: String(item.unit || 'Unidade').trim(),
+          description: String(item.description || '').trim(),
+          price: Math.max(0, Number(item.price) || 0),
+          badge: String(item.badge || '').trim(),
+          emoji: String(item.emoji || '🥚').trim() || '🥚',
+          imageDataUrl: typeof item.imageDataUrl === 'string' ? item.imageDataUrl : '',
+          available: item.available !== false,
+          featured: Boolean(item.featured)
+        }));
+      } catch (err) {
+        console.error('Erro ao carregar produtos:', err);
+        return deepClone(DEFAULT_PRODUCTS);
+      }
+    }
+
+    /**
+     * Salva produtos no localStorage de forma segura.
+     */
+    function saveProductsToStorage(list) {
+      try {
+        localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(list));
+        return true;
+      } catch (err) {
+        console.error('Erro ao salvar produtos no localStorage:', err);
+        showToast('Espaço de armazenamento cheio. Tente comprimir a imagem do produto.', 'error');
+        return false;
+      }
+    }
+
+    /**
+     * Carrega configuração salva no localStorage ou usa DEFAULT_CONFIG.
+     */
+    function loadConfig() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return deepClone(DEFAULT_CONFIG);
+        const parsed = JSON.parse(raw);
+        return {
+          ...deepClone(DEFAULT_CONFIG),
+          ...parsed,
+          payment: {
+            ...deepClone(DEFAULT_CONFIG.payment),
+            ...(parsed.payment || {})
+          },
+          appearance: {
+            ...deepClone(DEFAULT_CONFIG.appearance),
+            ...(parsed.appearance || {})
+          }
+        };
+      } catch (err) {
+        console.error('Erro ao carregar configuração:', err);
+        return deepClone(DEFAULT_CONFIG);
+      }
+    }
+
+    /**
+     * Salva configuração no localStorage.
+     */
+    function saveConfigToStorage(cfg) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+        return true;
+      } catch (err) {
+        console.error('Erro ao salvar no localStorage:', err);
+        showToast('Atenção: imagem muito grande para o localStorage. Use uma imagem menor.', 'error');
+        return false;
+      }
+    }
+
+    /**
+     * Carrega carrinho do localStorage.
+     */
+    function loadCart() {
+      try {
+        const raw = localStorage.getItem(CART_STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    /**
+     * Salva carrinho no localStorage.
+     */
+    function saveCartToStorage() {
+      try {
+        localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+      } catch (_) {}
+    }
+
+    /**
+     * Formata valor numérico para moeda BRL (R$ 0,00).
+     */
+    function formatBRL(value) {
+      return Number(value || 0).toLocaleString('pt-BR', {
+        style: 'currency',
+        currency: 'BRL'
+      });
+    }
+
+    /**
+     * Exibe notificação toast na tela (substitui alert()).
+     */
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+
+      const toast = document.createElement('div');
+      const bgClass = type === 'error'
+        ? 'bg-red-600 text-white border-red-700'
+        : 'bg-stone-900 text-white border-orange-500/60';
+
+      toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-xs sm:text-sm font-bold flex items-center gap-2.5 transition-all duration-300 ${bgClass}`;
+      toast.innerHTML = `
+        <span>${type === 'error' ? '⚠️' : '✅'}</span>
+        <span class="flex-1">${escapeHtml(message)}</span>
+      `;
+
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 250);
+      }, 3000);
+    }
+
+    /**
+     * =========================================================================
+     * GERADOR PIX EMV / BR CODE COM CRC16-CCITT (0xFFFF) VÁLIDO
+     * =========================================================================
+     */
+    function formatEmvField(id, value) {
+      const strValue = String(value ?? '');
+      const len = String(strValue.length).padStart(2, '0');
+      return `${id}${len}${strValue}`;
+    }
+
+    function calculateCRC16(payload) {
+      let crc = 0xFFFF;
+      for (let i = 0; i < payload.length; i++) {
+        crc ^= (payload.charCodeAt(i) & 0xFF) << 8;
+        for (let bit = 0; bit < 8; bit++) {
+          if ((crc & 0x8000) !== 0) {
+            crc = ((crc << 1) ^ 0x1021) & 0xFFFF;
+          } else {
+            crc = (crc << 1) & 0xFFFF;
+          }
+        }
+      }
+      return crc.toString(16).toUpperCase().padStart(4, '0');
+    }
+
+    function sanitizeEmvText(text, maxLength, fallback = '') {
+      const normalized = String(text || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^A-Za-z0-9 .\-]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toUpperCase();
+
+      const finalText = normalized || fallback;
+      return finalText.slice(0, maxLength);
+    }
+
+    /**
+     * Normaliza a chave Pix para o padrão esperado pelo arranjo Pix/EMV.
+     */
+    function normalizePixKeyForEmv(rawKey) {
+      const key = String(rawKey || '').trim();
+      if (!key) return '';
+
+      if (key.includes('@')) {
+        return key.toLowerCase();
+      }
+
+      const hasExplicitPhoneFormatting = /^(\+|00|\(|\s|-)/.test(key);
+      const digitsOnly = key.replace(/\D/g, '');
+
+      if (hasExplicitPhoneFormatting && digitsOnly.length >= 10 && digitsOnly.length <= 13) {
+        if (digitsOnly.startsWith('55') && digitsOnly.length >= 12) {
+          return `+${digitsOnly}`;
+        }
+        return `+55${digitsOnly}`;
+      }
+
+      if (/^\d{11}$/.test(key)) {
+        return key;
+      }
+
+      if (/^\d{14}$/.test(key)) {
+        return key;
+      }
+
+      if (digitsOnly.length > 0 && /^\d+$/.test(key)) {
+        return digitsOnly;
+      }
+
+      return key;
+    }
+
+    function buildPixEmvPayload({ pixKey, merchantName, merchantCity, amount, txId }) {
+      const cleanKey = normalizePixKeyForEmv(pixKey);
+      if (!cleanKey) {
+        return '';
+      }
+
+      const name = sanitizeEmvText(merchantName, 25, 'NEY OVOS');
+      const city = sanitizeEmvText(merchantCity, 15, 'LIMEIRA');
+      const rawTx = String(txId || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^A-Za-z0-9]/g, '')
+        .slice(0, 25);
+      const cleanTxId = rawTx || '***';
+
+      const payloadFormatIndicator = formatEmvField('00', '01');
+      const gui = formatEmvField('00', 'br.gov.bcb.pix');
+      const keyField = formatEmvField('01', cleanKey);
+      const merchantAccountInfo = formatEmvField('26', `${gui}${keyField}`);
+      const merchantCategoryCode = formatEmvField('52', '0000');
+      const transactionCurrency = formatEmvField('53', '986');
+
+      const numericAmount = Number(amount);
+      const transactionAmount = (!Number.isNaN(numericAmount) && numericAmount > 0)
+        ? formatEmvField('54', numericAmount.toFixed(2))
+        : '';
+
+      const countryCode = formatEmvField('58', 'BR');
+      const merchantNameField = formatEmvField('59', name);
+      const merchantCityField = formatEmvField('60', city);
+      const txIdField = formatEmvField('05', cleanTxId);
+      const additionalDataField = formatEmvField('62', txIdField);
+
+      const partialPayload =
+        payloadFormatIndicator +
+        merchantAccountInfo +
+        merchantCategoryCode +
+        transactionCurrency +
+        transactionAmount +
+        countryCode +
+        merchantNameField +
+        merchantCityField +
+        additionalDataField +
+        '6304';
+
+      const crc = calculateCRC16(partialPayload);
+      return `${partialPayload}${crc}`;
+    }
+
+    function renderQrCodeIntoElement(elementId, payloadText, size = 188) {
+      const container = document.getElementById(elementId);
+      if (!container) return;
+
+      container.innerHTML = '';
+
+      if (!payloadText) {
+        container.innerHTML = `<p class="text-xs text-red-600 font-semibold py-6">Configure uma chave Pix válida no Painel ADM para gerar o QR Code.</p>`;
+        return;
+      }
+
+      if (typeof QRCode === 'undefined') {
+        container.innerHTML = `<p class="text-xs text-amber-700 font-semibold py-6">Biblioteca QRCode indisponível no momento.</p>`;
+        return;
+      }
+
+      try {
+        new QRCode(container, {
+          text: payloadText,
+          width: size,
+          height: size,
+          colorDark: '#1C1917',
+          colorLight: '#FFFFFF',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      } catch (err) {
+        console.error('Erro ao renderizar QR Code:', err);
+        container.innerHTML = `<p class="text-xs text-red-600 font-semibold py-6">Falha ao desenhar o QR Code.</p>`;
+      }
+    }
+
+    /**
+     * =========================================================================
+     * APLICAÇÃO DE CONFIGURAÇÕES NA INTERFACE
+     * =========================================================================
+     */
+    function applyConfigToUI() {
+      const storeName = appConfig.storeName || 'NEY OVOS';
+      document.title = `${storeName} — Ovos Frescos Direto do Produtor`;
+
+      const headerStoreName = document.getElementById('headerStoreName');
+      if (headerStoreName) headerStoreName.textContent = storeName;
+
+      const footerStoreName = document.getElementById('footerStoreName');
+      if (footerStoreName) footerStoreName.textContent = storeName;
+
+      const footerCopyrightName = document.getElementById('footerCopyrightName');
+      if (footerCopyrightName) footerCopyrightName.textContent = storeName;
+
+      const heroTitle = document.getElementById('heroTitle');
+      if (heroTitle) heroTitle.textContent = appConfig.heroTitle || DEFAULT_CONFIG.heroTitle;
+
+      const footerStoreNotice = document.getElementById('footerStoreNotice');
+      if (footerStoreNotice) footerStoreNotice.textContent = appConfig.notice || DEFAULT_CONFIG.notice;
+
+      const footerWhatsapp = document.getElementById('footerWhatsapp');
+      if (footerWhatsapp) footerWhatsapp.textContent = appConfig.whatsapp || '(19) 99999-9999';
+
+      const footerAddress = document.getElementById('footerAddress');
+      if (footerAddress) footerAddress.textContent = appConfig.address || 'Limeira e região - SP';
+
+      const heroRegionText = document.getElementById('heroRegionText');
+      if (heroRegionText) heroRegionText.textContent = appConfig.address || 'Limeira e região - SP';
+
+      const footerHours = document.getElementById('footerHours');
+      if (footerHours) footerHours.textContent = appConfig.hours || 'Seg a Sáb • 07h às 19h';
+
+      const heroHoursText = document.getElementById('heroHoursText');
+      if (heroHoursText) heroHoursText.textContent = appConfig.hours || 'Seg a Sáb • 07h às 19h';
+
+      // Logo customizada
+      const logoImg = document.getElementById('headerLogoImg');
+      const logoDefault = document.getElementById('headerLogoDefault');
+      if (appConfig.appearance && appConfig.appearance.logoDataUrl) {
+        if (logoImg) {
+          logoImg.src = appConfig.appearance.logoDataUrl;
+          logoImg.classList.remove('hidden');
+        }
+        if (logoDefault) logoDefault.classList.add('hidden');
+      } else {
+        if (logoImg) {
+          logoImg.classList.add('hidden');
+          logoImg.removeAttribute('src');
+        }
+        if (logoDefault) logoDefault.classList.remove('hidden');
+      }
+
+      // Capa / Banner customizado
+      const bannerImg = document.getElementById('heroBannerImg');
+      if (appConfig.appearance && appConfig.appearance.bannerDataUrl) {
+        if (bannerImg) {
+          bannerImg.src = appConfig.appearance.bannerDataUrl;
+          bannerImg.classList.remove('hidden');
+        }
+      } else {
+        if (bannerImg) {
+          bannerImg.classList.add('hidden');
+          bannerImg.removeAttribute('src');
+        }
+      }
+
+      syncPaymentOptionsInCart();
+      updateCartUI();
+    }
+
+    /**
+     * =========================================================================
+     * CATÁLOGO E FILTROS DE PRODUTOS
+     * =========================================================================
+     */
+    function getAvailableCategories() {
+      const set = new Set();
+      products.forEach((p) => {
+        if (p.available !== false && p.category) {
+          set.add(p.category.trim());
+        }
+      });
+      return Array.from(set);
+    }
+
+    function renderCategoryFilters() {
+      const container = document.getElementById('categoryFilters');
+      if (!container) return;
+
+      const categories = getAvailableCategories();
+      if (selectedCategory !== 'todos' && !categories.includes(selectedCategory)) {
+        selectedCategory = 'todos';
+      }
+
+      const buttons = [
+        { key: 'todos', label: 'Todos' },
+        ...categories.map((cat) => ({ key: cat, label: cat }))
+      ];
+
+      container.innerHTML = buttons.map((btn) => {
+        const isActive = selectedCategory === btn.key;
+        const activeClasses = isActive
+          ? 'bg-orange-600 text-white shadow-sm'
+          : 'bg-white text-stone-700 hover:bg-orange-50 border border-stone-200';
+        return `
+          <button
+            type="button"
+            data-category="${escapeHtml(btn.key)}"
+            class="category-filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer ${activeClasses}"
+          >
+            ${escapeHtml(btn.label)}
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.category-filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectedCategory = btn.dataset.category || 'todos';
+          renderCategoryFilters();
+          renderProducts();
+        });
+      });
+    }
+
+    function renderProducts() {
+      const grid = document.getElementById('productsGrid');
+      if (!grid) return;
+
+      const availableProducts = products.filter((p) => p.available !== false);
+      const filtered = selectedCategory === 'todos'
+        ? availableProducts
+        : availableProducts.filter((p) => p.category === selectedCategory);
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white border border-orange-100 rounded-3xl p-10 text-center space-y-2">
+            <p class="text-3xl">🥚</p>
+            <h3 class="text-base font-extrabold text-stone-900">Nenhum produto disponível nesta categoria</h3>
+            <p class="text-xs sm:text-sm text-stone-500">Selecione outra categoria ou adicione itens no Painel ADM.</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map((product) => {
+        const hasImage = Boolean(product.imageDataUrl);
+        return `
+          <article class="bg-white rounded-3xl border border-orange-100 hover:border-orange-300 shadow-xs hover:shadow-lg transition overflow-hidden flex flex-col justify-between">
+            <div>
+              <div class="relative h-44 bg-gradient-to-br from-orange-50 via-amber-50 to-orange-100 flex items-center justify-center overflow-hidden border-b border-orange-100/70">
+                ${hasImage
+                  ? `<img src="${escapeHtml(product.imageDataUrl)}" alt="${escapeHtml(product.name)}" class="w-full h-full object-cover" />`
+                  : `<span class="text-6xl select-none">${escapeHtml(product.emoji || '🥚')}</span>`
+                }
+                ${product.badge
+                  ? `<span class="absolute top-3 left-3 px-3 py-1 rounded-full bg-orange-600 text-white text-[11px] font-extrabold shadow-sm">${escapeHtml(product.badge)}</span>`
+                  : ''
+                }
+                ${product.featured
+                  ? `<span class="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-extrabold">Destaque</span>`
+                  : ''
+                }
+              </div>
+
+              <div class="p-5 space-y-2">
+                <div class="flex items-center justify-between gap-2 text-[11px] font-bold text-orange-600 uppercase tracking-wider">
+                  <span>${escapeHtml(product.category)}</span>
+                  <span class="text-stone-400 font-semibold normal-case">${escapeHtml(product.unit)}</span>
+                </div>
+
+                <h3 class="text-lg font-extrabold text-stone-900 leading-snug">
+                  ${escapeHtml(product.name)}
+                </h3>
+
+                <p class="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                  ${escapeHtml(product.description)}
+                </p>
+              </div>
+            </div>
+
+            <div class="px-5 pb-5 pt-3 border-t border-stone-100 flex items-center justify-between gap-3">
+              <div>
+                <span class="block text-[11px] text-stone-400 font-semibold">Preço unitário</span>
+                <span class="text-xl font-black text-stone-900">${formatBRL(product.price)}</span>
+              </div>
+
+              <button
+                type="button"
+                onclick="addToCart('${escapeHtml(product.id)}')"
+                class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white text-xs sm:text-sm font-extrabold shadow-md shadow-orange-500/20 active:scale-95 transition cursor-pointer"
+              >
+                <span>+ Adicionar</span>
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    /**
+     * =========================================================================
+     * CARRINHO DE COMPRAS E CHECKOUT COM PIX (CARRINHO / ENTREGA)
+     * =========================================================================
+     */
+    function addToCart(productId) {
+      const product = products.find((p) => p.id === productId);
+      if (!product) return;
+
+      const existing = cart.find((item) => item.id === product.id);
+      if (existing) {
+        existing.qty += 1;
+        existing.price = product.price;
+        existing.name = product.name;
+        existing.unit = product.unit;
+      } else {
+        cart.push({
+          id: product.id,
+          name: product.name,
+          unit: product.unit,
+          price: product.price,
+          qty: 1
+        });
+      }
+
+      saveCartToStorage();
+      updateCartUI();
+      showToast(`${product.name} adicionado ao carrinho!`);
+    }
+
+    function changeCartQty(productId, delta) {
+      const idx = cart.findIndex((item) => item.id === productId);
+      if (idx === -1) return;
+
+      cart[idx].qty += delta;
+      if (cart[idx].qty <= 0) {
+        cart.splice(idx, 1);
+      }
+
+      saveCartToStorage();
+      updateCartUI();
+    }
+
+    function removeFromCart(productId) {
+      cart = cart.filter((item) => item.id !== productId);
+      saveCartToStorage();
+      updateCartUI();
+    }
+
+    function clearCart() {
+      cart = [];
+      saveCartToStorage();
+      updateCartUI();
+      showToast('Carrinho esvaziado.');
+    }
+
+    function getCartSubtotal() {
+      return cart.reduce((sum, item) => sum + (Number(item.price) || 0) * (Number(item.qty) || 0), 0);
+    }
+
+    function getSelectedPixMethod() {
+      const checked = document.querySelector('input[name="pixMethod"]:checked');
+      return checked ? checked.value : 'PIX_CARRINHO';
+    }
+
+    function syncPaymentOptionsInCart() {
+      const enableCart = Boolean(appConfig.payment && appConfig.payment.enablePixCart);
+      const enableDelivery = Boolean(appConfig.payment && appConfig.payment.enablePixDelivery);
+
+      const labelCart = document.getElementById('optionPixCart');
+      const labelDelivery = document.getElementById('optionPixDelivery');
+      const radioCart = document.querySelector('input[name="pixMethod"][value="PIX_CARRINHO"]');
+      const radioDelivery = document.querySelector('input[name="pixMethod"][value="PIX_ENTREGA"]');
+
+      if (labelCart) labelCart.classList.toggle('hidden', !enableCart);
+      if (labelDelivery) labelDelivery.classList.toggle('hidden', !enableDelivery);
+
+      if (radioCart && radioCart.checked && !enableCart && enableDelivery && radioDelivery) {
+        radioDelivery.checked = true;
+      } else if (radioDelivery && radioDelivery.checked && !enableDelivery && enableCart && radioCart) {
+        radioCart.checked = true;
+      }
+
+      updatePixMethodDisplay();
+    }
+
+    function updatePixMethodDisplay() {
+      const method = getSelectedPixMethod();
+      const enableCart = Boolean(appConfig.payment && appConfig.payment.enablePixCart);
+      const enableDelivery = Boolean(appConfig.payment && appConfig.payment.enablePixDelivery);
+
+      const labelCart = document.getElementById('optionPixCart');
+      const labelDelivery = document.getElementById('optionPixDelivery');
+      const pixCartBox = document.getElementById('pixCartBox');
+      const pixDeliveryBox = document.getElementById('pixDeliveryBox');
+
+      if (labelCart) {
+        const active = method === 'PIX_CARRINHO' && enableCart;
+        labelCart.className = active
+          ? 'flex items-start gap-3 p-3.5 rounded-2xl border-2 border-orange-500 bg-orange-50/70 cursor-pointer transition'
+          : 'flex items-start gap-3 p-3.5 rounded-2xl border-2 border-stone-200 bg-white hover:border-orange-300 cursor-pointer transition' + (!enableCart ? ' hidden' : '');
+      }
+
+      if (labelDelivery) {
+        const active = method === 'PIX_ENTREGA' && enableDelivery;
+        labelDelivery.className = active
+          ? 'flex items-start gap-3 p-3.5 rounded-2xl border-2 border-orange-500 bg-orange-50/70 cursor-pointer transition'
+          : 'flex items-start gap-3 p-3.5 rounded-2xl border-2 border-stone-200 bg-white hover:border-orange-300 cursor-pointer transition' + (!enableDelivery ? ' hidden' : '');
+      }
+
+      if (method === 'PIX_CARRINHO' && enableCart) {
+        if (pixCartBox) pixCartBox.classList.remove('hidden');
+        if (pixDeliveryBox) pixDeliveryBox.classList.add('hidden');
+        refreshCartPixQrCode();
+      } else if (method === 'PIX_ENTREGA' && enableDelivery) {
+        if (pixCartBox) pixCartBox.classList.add('hidden');
+        if (pixDeliveryBox) pixDeliveryBox.classList.remove('hidden');
+      } else {
+        if (pixCartBox) pixCartBox.classList.add('hidden');
+        if (pixDeliveryBox) pixDeliveryBox.classList.add('hidden');
+      }
+    }
+
+    function refreshCartPixQrCode() {
+      const subtotal = getCartSubtotal();
+      const payload = buildPixEmvPayload({
+        pixKey: appConfig.payment.pixKey,
+        merchantName: appConfig.payment.merchantName || appConfig.storeName,
+        merchantCity: appConfig.payment.merchantCity || 'LIMEIRA',
+        amount: subtotal,
+        txId: appConfig.payment.txId || 'NEYOVOS'
+      });
+
+      const amountLabel = document.getElementById('pixQrAmountLabel');
+      const receiverLabel = document.getElementById('pixQrReceiverLabel');
+      const copyTextarea = document.getElementById('pixCopyPasteCode');
+
+      if (amountLabel) amountLabel.textContent = `Valor: ${formatBRL(subtotal)}`;
+      if (receiverLabel) {
+        const normKey = normalizePixKeyForEmv(appConfig.payment.pixKey);
+        receiverLabel.textContent = `Recebedor: ${appConfig.payment.merchantName || appConfig.storeName} • Chave EMV: ${normKey || 'não configurada'}`;
+      }
+      if (copyTextarea) copyTextarea.value = payload;
+
+      renderQrCodeIntoElement('pixQrContainer', payload, 184);
+    }
+
+    function updateCartUI() {
+      const totalQty = cart.reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
+      const subtotal = getCartSubtotal();
+
+      const badge = document.getElementById('cartBadgeCount');
+      const heroCount = document.getElementById('heroCartCount');
+      if (badge) badge.textContent = String(totalQty);
+      if (heroCount) heroCount.textContent = String(totalQty);
+
+      const itemsContainer = document.getElementById('cartItemsContainer');
+      const checkoutSection = document.getElementById('checkoutSection');
+      const cartFooter = document.getElementById('cartFooter');
+
+      if (!itemsContainer) return;
+
+      if (cart.length === 0) {
+        itemsContainer.innerHTML = `
+          <div class="text-center py-12 px-4 space-y-3">
+            <div class="w-16 h-16 rounded-3xl bg-orange-100 text-orange-600 flex items-center justify-center text-3xl mx-auto">
+              🛒
+            </div>
+            <h3 class="text-base font-extrabold text-stone-900">Seu carrinho está vazio</h3>
+            <p class="text-xs sm:text-sm text-stone-500 max-w-xs mx-auto">
+              Adicione bandejas de ovos do catálogo para calcular o valor e gerar seu Pix.
+            </p>
+          </div>
+        `;
+        if (checkoutSection) checkoutSection.classList.add('hidden');
+        if (cartFooter) cartFooter.classList.add('hidden');
+        return;
+      }
+
+      if (checkoutSection) checkoutSection.classList.remove('hidden');
+      if (cartFooter) cartFooter.classList.remove('hidden');
+
+      itemsContainer.innerHTML = cart.map((item) => `
+        <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-stone-50 border border-stone-200">
+          <div class="min-w-0 flex-1">
+            <h4 class="text-sm font-extrabold text-stone-900 truncate">${escapeHtml(item.name)}</h4>
+            <p class="text-xs text-stone-500">${escapeHtml(item.unit || 'Unidade')} • ${formatBRL(item.price)} cada</p>
+            <p class="text-xs font-extrabold text-orange-600 mt-0.5">Subtotal: ${formatBRL(item.price * item.qty)}</p>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onclick="changeCartQty('${escapeHtml(item.id)}', -1)"
+              class="w-8 h-8 rounded-xl bg-white hover:bg-orange-100 border border-stone-300 font-black text-stone-800 flex items-center justify-center cursor-pointer"
+              aria-label="Diminuir quantidade"
+            >-</button>
+            <span class="w-7 text-center text-sm font-extrabold text-stone-900">${item.qty}</span>
+            <button
+              type="button"
+              onclick="changeCartQty('${escapeHtml(item.id)}', 1)"
+              class="w-8 h-8 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-black flex items-center justify-center cursor-pointer"
+              aria-label="Aumentar quantidade"
+            >+</button>
+            <button
+              type="button"
+              onclick="removeFromCart('${escapeHtml(item.id)}')"
+              class="ml-1 p-1.5 rounded-xl text-stone-400 hover:text-red-600 hover:bg-red-50 transition cursor-pointer"
+              aria-label="Remover item"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      const subtotalText = document.getElementById('cartSubtotalText');
+      const totalText = document.getElementById('cartTotalText');
+      if (subtotalText) subtotalText.textContent = formatBRL(subtotal);
+      if (totalText) totalText.textContent = formatBRL(subtotal);
+
+      updatePixMethodDisplay();
+    }
+
+    function openCartDrawer() {
+      const overlay = document.getElementById('cartDrawerOverlay');
+      if (!overlay) return;
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+      updateCartUI();
+    }
+
+    function closeCartDrawer() {
+      const overlay = document.getElementById('cartDrawerOverlay');
+      if (!overlay) return;
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+    }
+
+    function copyPixCodeToClipboard() {
+      const textarea = document.getElementById('pixCopyPasteCode');
+      if (!textarea || !textarea.value.trim()) {
+        showToast('Nenhum código Pix disponível para copiar.', 'error');
+        return;
+      }
+
+      try {
+        textarea.focus();
+        textarea.select();
+        textarea.setSelectionRange(0, textarea.value.length);
+        const copied = document.execCommand('copy');
+        if (copied) {
+          showToast('Código Pix Copia e Cola copiado!');
+        } else {
+          showToast('Selecione e copie o código Pix manualmente.', 'error');
+        }
+      } catch (_) {
+        showToast('Não foi possível copiar automaticamente.', 'error');
+      }
+    }
+
+    function finishOrderOnWhatsapp() {
+      if (cart.length === 0) {
+        showToast('Seu carrinho está vazio.', 'error');
+        return;
+      }
+
+      const customerName = (document.getElementById('customerName')?.value || '').trim();
+      const customerAddress = (document.getElementById('customerAddress')?.value || '').trim();
+
+      if (!customerName) {
+        showToast('Informe seu nome para finalizar o pedido.', 'error');
+        document.getElementById('customerName')?.focus();
+        return;
+      }
+
+      if (!customerAddress) {
+        showToast('Informe o endereço ou bairro de entrega.', 'error');
+        document.getElementById('customerAddress')?.focus();
+        return;
+      }
+
+      const rawPhone = String(appConfig.whatsapp || '').replace(/\D/g, '');
+      if (!rawPhone) {
+        showToast('WhatsApp da loja não configurado no Painel ADM.', 'error');
+        return;
+      }
+
+      const phoneWithCountry = rawPhone.startsWith('55') ? rawPhone : `55${rawPhone}`;
+      const subtotal = getCartSubtotal();
+      const method = getSelectedPixMethod();
+      const paymentLabel = method === 'PIX_CARRINHO'
+        ? 'PIX PELO CARRINHO (QR Code gerado no pedido)'
+        : 'PIX NA ENTREGA (pagamento no recebimento)';
+
+      const itemsLines = cart.map((item) =>
+        `• ${item.qty}x ${item.name} (${formatBRL(item.price * item.qty)})`
+      ).join('\n');
+
+      let extraPixInfo = '';
+      if (method === 'PIX_CARRINHO') {
+        const emvCode = (document.getElementById('pixCopyPasteCode')?.value || '').trim();
+        extraPixInfo = `\nChave Pix: ${appConfig.payment.pixKey || '-'}\nPix Copia e Cola:\n${emvCode}`;
+      }
+
+      const message =
+        `Olá *${appConfig.storeName || 'NEY OVOS'}*! Gostaria de fazer um pedido:\n\n` +
+        `*Cliente:* ${customerName}\n` +
+        `*Endereço:* ${customerAddress}\n\n` +
+        `*Itens do Pedido:*\n${itemsLines}\n\n` +
+        `*Total:* *${formatBRL(subtotal)}*\n` +
+        `*Pagamento:* ${paymentLabel}${extraPixInfo}`;
+
+      const whatsappUrl = `https://wa.me/${phoneWithCountry}?text=${encodeURIComponent(message)}`;
+      window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+    }
+
+    /**
+     * =========================================================================
+     * PAINEL ADMINISTRATIVO (ADM) — PAGAMENTO PIX, PRODUTOS, EMPRESA, LOGO/CAPA
+     * =========================================================================
+     */
+    function openAdminModal() {
+      const overlay = document.getElementById('adminModalOverlay');
+      if (!overlay) return;
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+
+      if (isAdminAuthenticated) {
+        showAdminDashboard();
+      } else {
+        document.getElementById('adminDashboardScreen').classList.add('hidden');
+        document.getElementById('adminLoginScreen').classList.remove('hidden');
+        document.getElementById('adminLoginError').classList.add('hidden');
+        const passInput = document.getElementById('adminPasswordInput');
+        if (passInput) {
+          passInput.value = '';
+          passInput.focus();
+        }
+      }
+    }
+
+    function closeAdminModal() {
+      const overlay = document.getElementById('adminModalOverlay');
+      if (!overlay) return;
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+    }
+
+    function showAdminDashboard() {
+      isAdminAuthenticated = true;
+      document.getElementById('adminLoginScreen').classList.add('hidden');
+      document.getElementById('adminDashboardScreen').classList.remove('hidden');
+      populateAdminFormFields();
+      updateAdminAppearancePreviews();
+      resetProductEditorForm();
+      renderAdminProductsList();
+      renderAdminExampleQr();
+    }
+
+    function switchAdminTab(tabName) {
+      document.querySelectorAll('.admin-tab-btn').forEach((btn) => {
+        const active = btn.dataset.adminTab === tabName;
+        btn.className = active
+          ? 'admin-tab-btn px-4 py-2.5 rounded-t-2xl text-xs sm:text-sm font-extrabold bg-white text-orange-600 border-t border-x border-stone-200 cursor-pointer'
+          : 'admin-tab-btn px-4 py-2.5 rounded-t-2xl text-xs sm:text-sm font-bold text-stone-600 hover:text-orange-600 cursor-pointer';
+      });
+
+      const panels = {
+        pagamento: 'adminTabPagamento',
+        produtos: 'adminTabProdutos',
+        empresa: 'adminTabEmpresa',
+        aparencia: 'adminTabAparencia'
+      };
+
+      Object.entries(panels).forEach(([key, panelId]) => {
+        const el = document.getElementById(panelId);
+        if (el) el.classList.toggle('hidden', key !== tabName);
+      });
+
+      if (tabName === 'pagamento') {
+        renderAdminExampleQr();
+      } else if (tabName === 'produtos') {
+        renderAdminProductsList();
+      } else if (tabName === 'aparencia') {
+        updateAdminAppearancePreviews();
+      }
+    }
+
+    function populateAdminFormFields() {
+      document.getElementById('admEnablePixCart').checked = Boolean(appConfig.payment.enablePixCart);
+      document.getElementById('admEnablePixDelivery').checked = Boolean(appConfig.payment.enablePixDelivery);
+      document.getElementById('admPixKey').value = appConfig.payment.pixKey || '';
+      document.getElementById('admPixMerchantName').value = appConfig.payment.merchantName || appConfig.storeName || '';
+      document.getElementById('admPixMerchantCity').value = appConfig.payment.merchantCity || 'LIMEIRA';
+      document.getElementById('admPixTxId').value = appConfig.payment.txId || 'NEYOVOS';
+
+      document.getElementById('admStoreName').value = appConfig.storeName || '';
+      document.getElementById('admWhatsapp').value = appConfig.whatsapp || '';
+      document.getElementById('admAddress').value = appConfig.address || '';
+      document.getElementById('admHours').value = appConfig.hours || '';
+      document.getElementById('admHeroTitle').value = appConfig.heroTitle || '';
+      document.getElementById('admNotice').value = appConfig.notice || '';
+      document.getElementById('admPasswordConfig').value = appConfig.adminPassword || '1234';
+    }
+
+    function renderAdminExampleQr() {
+      const pixKey = document.getElementById('admPixKey')?.value || '';
+      const merchantName = document.getElementById('admPixMerchantName')?.value || 'NEY OVOS';
+      const merchantCity = document.getElementById('admPixMerchantCity')?.value || 'LIMEIRA';
+      const txId = document.getElementById('admPixTxId')?.value || 'NEYOVOS';
+
+      const payload = buildPixEmvPayload({
+        pixKey,
+        merchantName,
+        merchantCity,
+        amount: 45.00,
+        txId
+      });
+
+      const payloadBox = document.getElementById('adminPreviewPayload');
+      if (payloadBox) payloadBox.value = payload;
+
+      renderQrCodeIntoElement('adminPreviewQr', payload, 156);
+    }
+
+    function updateAdminAppearancePreviews() {
+      const logoPreview = document.getElementById('admLogoPreviewImg');
+      const logoEmpty = document.getElementById('admLogoEmptyText');
+      if (appConfig.appearance && appConfig.appearance.logoDataUrl) {
+        if (logoPreview) {
+          logoPreview.src = appConfig.appearance.logoDataUrl;
+          logoPreview.classList.remove('hidden');
+        }
+        if (logoEmpty) logoEmpty.textContent = 'Logo local carregada e ativa.';
+      } else {
+        if (logoPreview) {
+          logoPreview.classList.add('hidden');
+          logoPreview.removeAttribute('src');
+        }
+        if (logoEmpty) logoEmpty.textContent = 'Nenhuma logo enviada (usando ícone padrão).';
+      }
+
+      const bannerPreview = document.getElementById('admBannerPreviewImg');
+      const bannerEmpty = document.getElementById('admBannerEmptyText');
+      if (appConfig.appearance && appConfig.appearance.bannerDataUrl) {
+        if (bannerPreview) {
+          bannerPreview.src = appConfig.appearance.bannerDataUrl;
+          bannerPreview.classList.remove('hidden');
+        }
+        if (bannerEmpty) bannerEmpty.textContent = 'Capa local carregada e ativa.';
+      } else {
+        if (bannerPreview) {
+          bannerPreview.classList.add('hidden');
+          bannerPreview.removeAttribute('src');
+        }
+        if (bannerEmpty) bannerEmpty.textContent = 'Nenhuma capa enviada (usando gradiente laranja).';
+      }
+    }
+
+    /**
+     * =========================================================================
+     * GERENCIAMENTO COMPLETO DE PRODUTOS NO PAINEL ADM
+     * =========================================================================
+     */
+    function updateAdminProductEditorPreview() {
+      const imgEl = document.getElementById('admProdImagePreview');
+      const emojiEl = document.getElementById('admProdEmojiPreview');
+      const emojiInput = (document.getElementById('admProdEmoji')?.value || '').trim() || '🥚';
+
+      if (emojiEl) emojiEl.textContent = emojiInput;
+
+      if (adminDraftProductImage) {
+        if (imgEl) {
+          imgEl.src = adminDraftProductImage;
+          imgEl.classList.remove('hidden');
+        }
+        if (emojiEl) emojiEl.classList.add('hidden');
+      } else {
+        if (imgEl) {
+          imgEl.classList.add('hidden');
+          imgEl.removeAttribute('src');
+        }
+        if (emojiEl) emojiEl.classList.remove('hidden');
+      }
+    }
+
+    function resetProductEditorForm() {
+      document.getElementById('admProdId').value = '';
+      document.getElementById('admProductFormModeBadge').textContent = 'Novo Produto';
+      document.getElementById('admProductFormTitle').textContent = 'Cadastrar Novo Produto no Catálogo';
+
+      document.getElementById('admProdName').value = '';
+      document.getElementById('admProdCategory').value = 'Brancos';
+      document.getElementById('admProdPrice').value = '';
+      document.getElementById('admProdUnit').value = 'Bandeja 30 un';
+      document.getElementById('admProdBadge').value = '';
+      document.getElementById('admProdEmoji').value = '🥚';
+      document.getElementById('admProdAvailable').checked = true;
+      document.getElementById('admProdFeatured').checked = false;
+      document.getElementById('admProdDescription').value = '';
+      document.getElementById('admProdImageFileInput').value = '';
+
+      adminDraftProductImage = '';
+      updateAdminProductEditorPreview();
+    }
+
+    function editProductInAdmin(productId) {
+      const product = products.find((p) => p.id === productId);
+      if (!product) return;
+
+      document.getElementById('admProdId').value = product.id;
+      document.getElementById('admProductFormModeBadge').textContent = 'Editando Produto';
+      document.getElementById('admProductFormTitle').textContent = `Editando: ${product.name}`;
+
+      document.getElementById('admProdName').value = product.name || '';
+      document.getElementById('admProdCategory').value = product.category || 'Brancos';
+      document.getElementById('admProdPrice').value = Number(product.price || 0).toFixed(2);
+      document.getElementById('admProdUnit').value = product.unit || '';
+      document.getElementById('admProdBadge').value = product.badge || '';
+      document.getElementById('admProdEmoji').value = product.emoji || '🥚';
+      document.getElementById('admProdAvailable').checked = product.available !== false;
+      document.getElementById('admProdFeatured').checked = Boolean(product.featured);
+      document.getElementById('admProdDescription').value = product.description || '';
+      document.getElementById('admProdImageFileInput').value = '';
+
+      adminDraftProductImage = product.imageDataUrl || '';
+      updateAdminProductEditorPreview();
+
+      document.getElementById('admProductEditorCard')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      showToast(`Editando "${product.name}".`);
+    }
+
+    function saveProductFromEditor() {
+      const existingId = (document.getElementById('admProdId')?.value || '').trim();
+      const name = (document.getElementById('admProdName')?.value || '').trim();
+      const category = (document.getElementById('admProdCategory')?.value || '').trim() || 'Brancos';
+      const rawPrice = Number(document.getElementById('admProdPrice')?.value);
+      const unit = (document.getElementById('admProdUnit')?.value || '').trim() || 'Unidade';
+      const badge = (document.getElementById('admProdBadge')?.value || '').trim();
+      const emoji = (document.getElementById('admProdEmoji')?.value || '').trim() || '🥚';
+      const available = Boolean(document.getElementById('admProdAvailable')?.checked);
+      const featured = Boolean(document.getElementById('admProdFeatured')?.checked);
+      const description = (document.getElementById('admProdDescription')?.value || '').trim();
+
+      if (!name) {
+        showToast('Digite o nome do produto.', 'error');
+        document.getElementById('admProdName')?.focus();
+        return;
+      }
+
+      if (Number.isNaN(rawPrice) || rawPrice <= 0) {
+        showToast('Informe um preço válido maior que zero.', 'error');
+        document.getElementById('admProdPrice')?.focus();
+        return;
+      }
+
+      const productData = {
+        id: existingId || `prod-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        name,
+        category,
+        unit,
+        description,
+        price: Number(rawPrice.toFixed(2)),
+        badge,
+        emoji,
+        imageDataUrl: adminDraftProductImage || '',
+        available,
+        featured
+      };
+
+      const idx = products.findIndex((p) => p.id === existingId);
+      if (idx !== -1) {
+        products[idx] = productData;
+        cart = cart.map((cItem) => cItem.id === productData.id
+          ? { ...cItem, name: productData.name, price: productData.price, unit: productData.unit }
+          : cItem
+        );
+        saveCartToStorage();
+        showToast(`Produto "${productData.name}" atualizado!`);
+      } else {
+        products.unshift(productData);
+        showToast(`Produto "${productData.name}" adicionado ao catálogo!`);
+      }
+
+      saveProductsToStorage(products);
+      renderCategoryFilters();
+      renderProducts();
+      renderAdminProductsList();
+      updateCartUI();
+      resetProductEditorForm();
+    }
+
+    function duplicateProductInAdmin(productId) {
+      const original = products.find((p) => p.id === productId);
+      if (!original) return;
+
+      const copy = {
+        ...deepClone(original),
+        id: `prod-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        name: `${original.name} (Cópia)`
+      };
+
+      products.unshift(copy);
+      saveProductsToStorage(products);
+      renderCategoryFilters();
+      renderProducts();
+      renderAdminProductsList();
+      showToast(`Cópia de "${original.name}" criada!`);
+    }
+
+    function toggleProductAvailabilityInAdmin(productId) {
+      const prod = products.find((p) => p.id === productId);
+      if (!prod) return;
+
+      prod.available = !(prod.available !== false);
+      saveProductsToStorage(products);
+      renderCategoryFilters();
+      renderProducts();
+      renderAdminProductsList();
+      showToast(`${prod.name}: ${prod.available ? 'Disponível na loja' : 'Oculto / Indisponível'}.`);
+    }
+
+    function deleteProductInAdmin(productId) {
+      const prod = products.find((p) => p.id === productId);
+      if (!prod) return;
+
+      products = products.filter((p) => p.id !== productId);
+      cart = cart.filter((c) => c.id !== productId);
+
+      saveProductsToStorage(products);
+      saveCartToStorage();
+      renderCategoryFilters();
+      renderProducts();
+      renderAdminProductsList();
+      updateCartUI();
+
+      if (document.getElementById('admProdId')?.value === productId) {
+        resetProductEditorForm();
+      }
+      showToast(`Produto "${prod.name}" removido.`);
+    }
+
+    function restoreDefaultCatalog() {
+      products = deepClone(DEFAULT_PRODUCTS);
+      saveProductsToStorage(products);
+      selectedCategory = 'todos';
+      resetProductEditorForm();
+      renderCategoryFilters();
+      renderProducts();
+      renderAdminProductsList();
+      showToast('Catálogo padrão de ovos restaurado!');
+    }
+
+    function renderAdminProductsList() {
+      const container = document.getElementById('admProductsListContainer');
+      const countLabel = document.getElementById('admProductsCountLabel');
+      if (!container) return;
+
+      if (countLabel) countLabel.textContent = String(products.length);
+
+      if (products.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full bg-stone-50 border border-stone-200 rounded-2xl p-6 text-center text-xs sm:text-sm text-stone-500">
+            Nenhum produto cadastrado. Use o formulário acima para criar o primeiro item.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = products.map((p) => {
+        const isAvail = p.available !== false;
+        return `
+          <div class="bg-white border border-stone-200 hover:border-orange-300 rounded-2xl p-4 flex gap-3.5 items-start justify-between transition">
+            <div class="flex gap-3 min-w-0 flex-1">
+              <div class="w-16 h-16 rounded-2xl bg-orange-50 border border-orange-100 flex items-center justify-center overflow-hidden shrink-0">
+                ${p.imageDataUrl
+                  ? `<img src="${escapeHtml(p.imageDataUrl)}" alt="${escapeHtml(p.name)}" class="w-full h-full object-cover" />`
+                  : `<span class="text-2xl">${escapeHtml(p.emoji || '🥚')}</span>`
+                }
+              </div>
+
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-orange-100 text-orange-700">${escapeHtml(p.category)}</span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isAvail ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-200 text-stone-600'}">
+                    ${isAvail ? 'Ativo' : 'Indisponível'}
+                  </span>
+                  ${p.featured ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Destaque</span>` : ''}
+                </div>
+
+                <h5 class="text-sm font-extrabold text-stone-900 truncate">${escapeHtml(p.name)}</h5>
+                <p class="text-xs font-black text-orange-600">${formatBRL(p.price)} <span class="text-stone-400 font-semibold">• ${escapeHtml(p.unit)}</span></p>
+                ${p.description ? `<p class="text-[11px] text-stone-500 line-clamp-2">${escapeHtml(p.description)}</p>` : ''}
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-1.5 shrink-0">
+              <button
+                type="button"
+                onclick="editProductInAdmin('${escapeHtml(p.id)}')"
+                class="px-2.5 py-1.5 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 text-[11px] font-extrabold transition cursor-pointer"
+              >
+                Editar
+              </button>
+              <button
+                type="button"
+                onclick="toggleProductAvailabilityInAdmin('${escapeHtml(p.id)}')"
+                class="px-2.5 py-1.5 rounded-xl bg-stone-50 hover:bg-stone-100 text-stone-700 border border-stone-200 text-[11px] font-bold transition cursor-pointer"
+              >
+                ${isAvail ? 'Ocultar' : 'Ativar'}
+              </button>
+              <button
+                type="button"
+                onclick="duplicateProductInAdmin('${escapeHtml(p.id)}')"
+                class="px-2.5 py-1.5 rounded-xl bg-stone-50 hover:bg-stone-100 text-stone-700 border border-stone-200 text-[11px] font-bold transition cursor-pointer"
+              >
+                Duplicar
+              </button>
+              <button
+                type="button"
+                onclick="deleteProductInAdmin('${escapeHtml(p.id)}')"
+                class="px-2.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-[11px] font-bold transition cursor-pointer"
+              >
+                Excluir
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /**
+     * Lê arquivo de imagem local via FileReader (com opção de compressão via canvas).
+     */
+    function readLocalImageFile(file, onSuccess, options = {}) {
+      if (!file) return;
+
+      if (!file.type || !file.type.startsWith('image/')) {
+        showToast('Selecione um arquivo de imagem válido (PNG, JPG, WEBP).', 'error');
+        return;
+      }
+
+      if (file.size > 5 * 1024 * 1024) {
+        showToast('Imagem maior que 5MB. Escolha um arquivo menor.', 'error');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const rawDataUrl = event.target?.result;
+        if (typeof rawDataUrl !== 'string') {
+          showToast('Falha ao ler a imagem.', 'error');
+          return;
+        }
+
+        if (!options.compress) {
+          onSuccess(rawDataUrl);
+          return;
+        }
+
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const maxDim = options.maxDim || 900;
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              if (width >= height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+              onSuccess(rawDataUrl);
+              return;
+            }
+            ctx.drawImage(img, 0, 0, width, height);
+            const compressedUrl = canvas.toDataURL('image/jpeg', 0.82);
+            onSuccess(compressedUrl);
+          } catch (_) {
+            onSuccess(rawDataUrl);
+          }
+        };
+        img.onerror = () => onSuccess(rawDataUrl);
+        img.src = rawDataUrl;
+      };
+      reader.onerror = () => {
+        showToast('Erro ao carregar o arquivo do dispositivo.', 'error');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function saveAdminSettings() {
+      const enablePixCart = Boolean(document.getElementById('admEnablePixCart')?.checked);
+      const enablePixDelivery = Boolean(document.getElementById('admEnablePixDelivery')?.checked);
+
+      if (!enablePixCart && !enablePixDelivery) {
+        showToast('Ative pelo menos uma forma de pagamento Pix (No Carrinho ou Na Entrega).', 'error');
+        switchAdminTab('pagamento');
+        return;
+      }
+
+      const pixKey = (document.getElementById('admPixKey')?.value || '').trim();
+      const merchantName = (document.getElementById('admPixMerchantName')?.value || '').trim() || 'NEY OVOS';
+      const merchantCity = (document.getElementById('admPixMerchantCity')?.value || '').trim() || 'LIMEIRA';
+      const txId = (document.getElementById('admPixTxId')?.value || '').trim() || 'NEYOVOS';
+
+      if (enablePixCart && !pixKey) {
+        showToast('Informe a Chave Pix para usar o PIX PELO CARRINHO.', 'error');
+        switchAdminTab('pagamento');
+        document.getElementById('admPixKey')?.focus();
+        return;
+      }
+
+      const storeName = (document.getElementById('admStoreName')?.value || '').trim() || 'NEY OVOS';
+      const whatsapp = (document.getElementById('admWhatsapp')?.value || '').trim() || '19999999999';
+      const address = (document.getElementById('admAddress')?.value || '').trim() || 'Limeira e região - SP';
+      const hours = (document.getElementById('admHours')?.value || '').trim() || 'Seg a Sáb • 07h às 19h';
+      const heroTitle = (document.getElementById('admHeroTitle')?.value || '').trim() || DEFAULT_CONFIG.heroTitle;
+      const notice = (document.getElementById('admNotice')?.value || '').trim() || DEFAULT_CONFIG.notice;
+      const adminPassword = (document.getElementById('admPasswordConfig')?.value || '').trim() || '1234';
+
+      appConfig = {
+        ...appConfig,
+        storeName,
+        whatsapp,
+        address,
+        hours,
+        heroTitle,
+        notice,
+        adminPassword,
+        payment: {
+          enablePixCart,
+          enablePixDelivery,
+          pixKey,
+          merchantName,
+          merchantCity,
+          txId
+        },
+        appearance: {
+          logoDataUrl: appConfig.appearance?.logoDataUrl || '',
+          bannerDataUrl: appConfig.appearance?.bannerDataUrl || ''
+        }
+      };
+
+      if (saveConfigToStorage(appConfig)) {
+        applyConfigToUI();
+        renderAdminExampleQr();
+        showToast('Configurações salvas com sucesso!');
+      }
+    }
+
+    function restoreDefaultSettings() {
+      appConfig = deepClone(DEFAULT_CONFIG);
+      products = deepClone(DEFAULT_PRODUCTS);
+      selectedCategory = 'todos';
+      adminDraftProductImage = '';
+
+      saveConfigToStorage(appConfig);
+      saveProductsToStorage(products);
+
+      populateAdminFormFields();
+      updateAdminAppearancePreviews();
+      resetProductEditorForm();
+      renderAdminProductsList();
+      renderCategoryFilters();
+      renderProducts();
+      applyConfigToUI();
+      renderAdminExampleQr();
+      showToast('Configurações e catálogo padrão restaurados!');
+    }
+
+    /**
+     * =========================================================================
+     * INICIALIZAÇÃO E EVENTOS GERAIS
+     * =========================================================================
+     */
+    document.addEventListener('DOMContentLoaded', () => {
+      const yearEl = document.getElementById('currentYear');
+      if (yearEl) yearEl.textContent = String(new Date().getFullYear());
+
+      renderCategoryFilters();
+      renderProducts();
+      applyConfigToUI();
+      setupPwaManifestAndWorker();
+      updateInstallAppButtonVisibility();
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        updateInstallAppButtonVisibility();
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        const installBtn = document.getElementById('installAppBtn');
+        if (installBtn) {
+          installBtn.classList.add('hidden');
+          installBtn.classList.remove('inline-flex');
+        }
+        showToast('NEY OVOS adicionado à sua tela inicial!');
+      });
+
+      document.getElementById('installAppBtn')?.addEventListener('click', handleInstallAppClick);
+
+      // Eventos do Carrinho
+      document.getElementById('openCartBtn')?.addEventListener('click', openCartDrawer);
+      document.getElementById('closeCartBtn')?.addEventListener('click', closeCartDrawer);
+      document.getElementById('cartDrawerOverlay')?.addEventListener('click', (e) => {
+        if (e.target.id === 'cartDrawerOverlay') closeCartDrawer();
+      });
+
+      document.querySelectorAll('input[name="pixMethod"]').forEach((radio) => {
+        radio.addEventListener('change', updatePixMethodDisplay);
+      });
+
+      document.getElementById('copyPixCodeBtn')?.addEventListener('click', copyPixCodeToClipboard);
+      document.getElementById('clearCartBtn')?.addEventListener('click', clearCart);
+      document.getElementById('finishOrderWhatsappBtn')?.addEventListener('click', finishOrderOnWhatsapp);
+
+      // Eventos do Painel ADM (aberto ao clicar 5 vezes na logo)
+      const logoTrigger = document.getElementById('headerLogoTrigger');
+      if (logoTrigger) {
+        logoTrigger.addEventListener('click', () => {
+          logoClickCount += 1;
+
+          if (logoClickTimer) {
+            clearTimeout(logoClickTimer);
+          }
+
+          if (logoClickCount >= 5) {
+            logoClickCount = 0;
+            logoClickTimer = null;
+            openAdminModal();
+            return;
+          }
+
+          logoClickTimer = setTimeout(() => {
+            logoClickCount = 0;
+            logoClickTimer = null;
+          }, 1800);
+        });
+      }
+
+      document.getElementById('closeAdminBtn')?.addEventListener('click', closeAdminModal);
+      document.getElementById('adminModalOverlay')?.addEventListener('click', (e) => {
+        if (e.target.id === 'adminModalOverlay') closeAdminModal();
+      });
+
+      document.getElementById('adminLoginForm')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const typedPass = (document.getElementById('adminPasswordInput')?.value || '').trim();
+        if (typedPass === appConfig.adminPassword) {
+          document.getElementById('adminLoginError')?.classList.add('hidden');
+          showAdminDashboard();
+          showToast('Bem-vindo ao Painel ADM!');
+        } else {
+          document.getElementById('adminLoginError')?.classList.remove('hidden');
+        }
+      });
+
+      document.getElementById('quickFillAdminBtn')?.addEventListener('click', () => {
+        const passInput = document.getElementById('adminPasswordInput');
+        if (passInput) passInput.value = appConfig.adminPassword;
+        document.getElementById('adminLoginError')?.classList.add('hidden');
+        showAdminDashboard();
+        showToast('Acesso rápido liberado para teste.');
+      });
+
+      document.getElementById('lockAdminBtn')?.addEventListener('click', () => {
+        isAdminAuthenticated = false;
+        document.getElementById('adminDashboardScreen')?.classList.add('hidden');
+        document.getElementById('adminLoginScreen')?.classList.remove('hidden');
+        const passInput = document.getElementById('adminPasswordInput');
+        if (passInput) passInput.value = '';
+      });
+
+      // Abas do Painel ADM
+      document.querySelectorAll('.admin-tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchAdminTab(btn.dataset.adminTab));
+      });
+
+      // Eventos da Aba Produtos no Painel ADM
+      document.getElementById('admNewProductBtn')?.addEventListener('click', resetProductEditorForm);
+      document.getElementById('admCancelEditProductBtn')?.addEventListener('click', resetProductEditorForm);
+      document.getElementById('admSaveProductBtn')?.addEventListener('click', saveProductFromEditor);
+      document.getElementById('admRestoreCatalogBtn')?.addEventListener('click', restoreDefaultCatalog);
+      document.getElementById('admProdEmoji')?.addEventListener('input', updateAdminProductEditorPreview);
+
+      document.getElementById('admProdImageFileInput')?.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        const compress = Boolean(document.getElementById('admProdCompressImage')?.checked);
+        readLocalImageFile(file, (dataUrl) => {
+          adminDraftProductImage = dataUrl;
+          updateAdminProductEditorPreview();
+          showToast('Imagem do produto carregada na prévia!');
+        }, { compress, maxDim: 720 });
+      });
+
+      document.getElementById('admRemoveProdImageBtn')?.addEventListener('click', () => {
+        adminDraftProductImage = '';
+        const inputEl = document.getElementById('admProdImageFileInput');
+        if (inputEl) inputEl.value = '';
+        updateAdminProductEditorPreview();
+        showToast('Imagem do produto removida.');
+      });
+
+      // Atualização ao vivo da prévia do QR Code no ADM
+      ['admPixKey', 'admPixMerchantName', 'admPixMerchantCity', 'admPixTxId'].forEach((id) => {
+        document.getElementById(id)?.addEventListener('input', renderAdminExampleQr);
+      });
+      document.getElementById('refreshAdminQrBtn')?.addEventListener('click', renderAdminExampleQr);
+
+      // Upload local de Logo e Capa (FileReader -> Data URL)
+      document.getElementById('admLogoFileInput')?.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        readLocalImageFile(file, (dataUrl) => {
+          appConfig.appearance.logoDataUrl = dataUrl;
+          updateAdminAppearancePreviews();
+          applyConfigToUI();
+          saveConfigToStorage(appConfig);
+          showToast('Logo atualizada com sucesso!');
+        }, { compress: true, maxDim: 512 });
+      });
+
+      document.getElementById('removeLogoBtn')?.addEventListener('click', () => {
+        appConfig.appearance.logoDataUrl = '';
+        const inputEl = document.getElementById('admLogoFileInput');
+        if (inputEl) inputEl.value = '';
+        updateAdminAppearancePreviews();
+        applyConfigToUI();
+        saveConfigToStorage(appConfig);
+        showToast('Logo removida. Ícone padrão restaurado.');
+      });
+
+      document.getElementById('admBannerFileInput')?.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        readLocalImageFile(file, (dataUrl) => {
+          appConfig.appearance.bannerDataUrl = dataUrl;
+          updateAdminAppearancePreviews();
+          applyConfigToUI();
+          saveConfigToStorage(appConfig);
+          showToast('Capa do site atualizada com sucesso!');
+        }, { compress: true, maxDim: 1200 });
+      });
+
+      document.getElementById('removeBannerBtn')?.addEventListener('click', () => {
+        appConfig.appearance.bannerDataUrl = '';
+        const inputEl = document.getElementById('admBannerFileInput');
+        if (inputEl) inputEl.value = '';
+        updateAdminAppearancePreviews();
+        applyConfigToUI();
+        saveConfigToStorage(appConfig);
+        showToast('Capa removida.');
+      });
+
+      // Salvar e Restaurar no Painel ADM
+      document.getElementById('saveAdminSettingsBtn')?.addEventListener('click', saveAdminSettings);
+      document.getElementById('restoreDefaultBtn')?.addEventListener('click', restoreDefaultSettings);
+    });
+  </script>
+</body>
+</html>
