@@ -546,7 +546,7 @@
           </div>
           <div>
             <h2 class="text-base sm:text-xl font-black tracking-tight">Painel Administrativo — NEY OVOS</h2>
-            <p class="text-xs text-orange-100">Banco de Dados Firebase sincronizado • Pagamentos, Produtos, Pedidos, Empresa e Capa</p>
+            <p class="text-xs text-orange-100">Banco de Dados Firebase sob demanda • Pagamentos, Produtos, Pedidos, Empresa e Capa</p>
           </div>
         </div>
         <button
@@ -1198,7 +1198,7 @@
     </div>
   </div>
 
-  <!-- ==================== JAVASCRIPT COMPLETO + FIREBASE ==================== -->
+  <!-- ==================== JAVASCRIPT COMPLETO + FIREBASE SOB DEMANDA ==================== -->
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
     import {
@@ -1238,6 +1238,35 @@
     const STORAGE_KEY = 'ney_ovos_config_v1';
     const CART_STORAGE_KEY = 'ney_ovos_cart_v1';
     const PRODUCTS_STORAGE_KEY = 'ney_ovos_products_v1';
+
+    /**
+     * =========================================================================
+     * ESQUEMA DINÂMICO DE COLEÇÕES E DOCUMENTOS DO BANCO (CRIADOS SOB DEMANDA)
+     * =========================================================================
+     */
+    const DB_SCHEMA = {
+      settings: {
+        collection: 'settings',
+        defaultDocId: 'main',
+        description: 'Configurações gerais, Pix, senha ADM, logo e capa'
+      },
+      products: {
+        collection: 'products',
+        description: 'Catálogo de ovos, categorias, preços, estoque e imagens'
+      },
+      orders: {
+        collection: 'orders',
+        description: 'Pedidos realizados no carrinho com itens, total e Pix'
+      },
+      customers: {
+        collection: 'customers',
+        description: 'Cadastro/histórico automático de clientes por nome e endereço'
+      },
+      systemLogs: {
+        collection: 'system_logs',
+        description: 'Registro automático de eventos e criação de estruturas do banco'
+      }
+    };
 
     const DEFAULT_CONFIG = {
       adminPassword: '1234',
@@ -1383,9 +1412,15 @@
     let currentUser = null;
     let isFirebaseReady = false;
 
+    const activeListeners = {
+      settings: false,
+      products: false,
+      orders: false
+    };
+
     /**
      * =========================================================================
-     * INICIALIZAÇÃO DO FIREBASE (AUTH + FIRESTORE REALTIME)
+     * INICIALIZAÇÃO DO FIREBASE (AUTH + CRIAÇÃO SOB DEMANDA NO FIRESTORE)
      * =========================================================================
      */
     function setCloudSyncStatus(status, label) {
@@ -1407,112 +1442,157 @@
       }
     }
 
+    function getPublicCollectionRef(collectionName) {
+      return collection(firestoreDb, 'artifacts', appId, 'public', 'data', collectionName);
+    }
+
+    function getPublicDocRef(collectionName, docId) {
+      return doc(firestoreDb, 'artifacts', appId, 'public', 'data', collectionName, String(docId));
+    }
+
     function getSettingsDocRef() {
-      return doc(firestoreDb, 'artifacts', appId, 'public', 'data', 'settings', 'main');
+      return getPublicDocRef(DB_SCHEMA.settings.collection, DB_SCHEMA.settings.defaultDocId);
     }
 
     function getProductsCollectionRef() {
-      return collection(firestoreDb, 'artifacts', appId, 'public', 'data', 'products');
+      return getPublicCollectionRef(DB_SCHEMA.products.collection);
     }
 
     function getOrdersCollectionRef() {
-      return collection(firestoreDb, 'artifacts', appId, 'public', 'data', 'orders');
+      return getPublicCollectionRef(DB_SCHEMA.orders.collection);
     }
 
-    async function initFirebaseBackend() {
-      try {
-        firebaseApp = initializeApp(firebaseConfig);
-        firebaseAuth = getAuth(firebaseApp);
-        firestoreDb = getFirestore(firebaseApp);
+    function getCustomersCollectionRef() {
+      return getPublicCollectionRef(DB_SCHEMA.customers.collection);
+    }
 
-        onAuthStateChanged(firebaseAuth, async (user) => {
-          currentUser = user;
-          if (user && !isFirebaseReady) {
-            isFirebaseReady = true;
-            setCloudSyncStatus('online', 'Firebase Conectado');
-            await ensureInitialSeedInFirestore();
-            attachRealtimeFirestoreListeners();
-          }
+    function getSystemLogsCollectionRef() {
+      return getPublicCollectionRef(DB_SCHEMA.systemLogs.collection);
+    }
+
+    async function recordSystemLog(moduleName, action, details = {}) {
+      if (!isFirebaseReady || !firestoreDb || !currentUser) return;
+      try {
+        const logId = `log-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+        const ref = doc(getSystemLogsCollectionRef(), logId);
+        await setDoc(ref, {
+          id: logId,
+          module: String(moduleName || 'system'),
+          action: String(action || 'event'),
+          details,
+          uid: currentUser.uid || 'anonymous',
+          createdAtMs: Date.now(),
+          createdAtIso: new Date().toISOString()
         });
-
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          await signInWithCustomToken(firebaseAuth, __initial_auth_token);
-        } else {
-          await signInAnonymously(firebaseAuth);
-        }
-      } catch (err) {
-        console.warn('Aviso Firebase (operando com cache local):', err);
-        setCloudSyncStatus('offline', 'Offline / Cache Local');
-      }
+      } catch (_) {}
     }
 
-    async function ensureInitialSeedInFirestore() {
-      if (!firestoreDb || !currentUser) return;
+    async function ensureCollectionProvisioned(collectionKey) {
+      if (!firestoreDb || !currentUser) return false;
+      const schema = DB_SCHEMA[collectionKey];
+      if (!schema) return false;
+
       try {
-        const settingsSnap = await getDoc(getSettingsDocRef());
-        if (!settingsSnap.exists()) {
-          await setDoc(getSettingsDocRef(), deepClone(appConfig));
+        if (collectionKey === 'settings') {
+          const settingsRef = getSettingsDocRef();
+          const snap = await getDoc(settingsRef);
+          if (!snap.exists()) {
+            await setDoc(settingsRef, {
+              ...deepClone(DEFAULT_CONFIG),
+              provisionedAtIso: new Date().toISOString()
+            });
+            await recordSystemLog('settings', 'auto_create_settings', { docId: schema.defaultDocId });
+          }
+          return true;
+        }
+
+        if (collectionKey === 'products') {
+          const batch = writeBatch(firestoreDb);
+          DEFAULT_PRODUCTS.forEach((prod) => {
+            const ref = getPublicDocRef(schema.collection, prod.id);
+            batch.set(ref, {
+              ...prod,
+              provisionedAtIso: new Date().toISOString()
+            });
+          });
+          await batch.commit();
+          await recordSystemLog('products', 'auto_seed_products', { count: DEFAULT_PRODUCTS.length });
+          return true;
+        }
+
+        if (collectionKey === 'orders' || collectionKey === 'customers' || collectionKey === 'systemLogs') {
+          const metaRef = getPublicDocRef(schema.collection, '_schema_meta');
+          const snap = await getDoc(metaRef);
+          if (!snap.exists()) {
+            await setDoc(metaRef, {
+              _isSchemaMeta: true,
+              collectionName: schema.collection,
+              description: schema.description,
+              createdAtMs: Date.now(),
+              createdAtIso: new Date().toISOString()
+            });
+            await recordSystemLog(collectionKey, 'auto_create_collection', { collection: schema.collection });
+          }
+          return true;
         }
       } catch (err) {
-        console.warn('Não foi possível verificar seed inicial no Firestore:', err);
+        console.warn(`Falha ao provisionar coleção "${collectionKey}" sob demanda:`, err);
       }
+      return false;
     }
 
-    function attachRealtimeFirestoreListeners() {
-      if (!firestoreDb || !currentUser) return;
+    function ensureSettingsListener() {
+      if (!firestoreDb || !currentUser || activeListeners.settings) return;
+      activeListeners.settings = true;
 
-      // 1. Escuta em tempo real das configurações da loja (Empresa, Pix, Logo, Capa)
       onSnapshot(
         getSettingsDocRef(),
-        (snap) => {
-          if (snap.exists()) {
-            const remoteData = snap.data() || {};
-            appConfig = {
-              ...deepClone(DEFAULT_CONFIG),
-              ...remoteData,
-              payment: {
-                ...deepClone(DEFAULT_CONFIG.payment),
-                ...(remoteData.payment || {})
-              },
-              appearance: {
-                ...deepClone(DEFAULT_CONFIG.appearance),
-                ...(remoteData.appearance || {})
-              }
-            };
-            saveLocalConfig(appConfig);
-            applyConfigToUI();
-            if (isAdminAuthenticated) {
-              populateAdminFormFields();
-              updateAdminAppearancePreviews();
-              renderAdminExampleQr();
+        async (snap) => {
+          if (!snap.exists()) {
+            await ensureCollectionProvisioned('settings');
+            return;
+          }
+          const remoteData = snap.data() || {};
+          appConfig = {
+            ...deepClone(DEFAULT_CONFIG),
+            ...remoteData,
+            payment: {
+              ...deepClone(DEFAULT_CONFIG.payment),
+              ...(remoteData.payment || {})
+            },
+            appearance: {
+              ...deepClone(DEFAULT_CONFIG.appearance),
+              ...(remoteData.appearance || {})
             }
+          };
+          saveLocalConfig(appConfig);
+          applyConfigToUI();
+          if (isAdminAuthenticated) {
+            populateAdminFormFields();
+            updateAdminAppearancePreviews();
+            renderAdminExampleQr();
           }
         },
         (err) => console.warn('Erro listener settings:', err)
       );
+    }
 
-      // 2. Escuta em tempo real do catálogo de produtos
+    function ensureProductsListener() {
+      if (!firestoreDb || !currentUser || activeListeners.products) return;
+      activeListeners.products = true;
+
       onSnapshot(
         getProductsCollectionRef(),
         async (snapshot) => {
           if (snapshot.empty) {
-            // Semeia os produtos iniciais no Firestore na primeira execução
-            try {
-              const batch = writeBatch(firestoreDb);
-              DEFAULT_PRODUCTS.forEach((prod) => {
-                const ref = doc(firestoreDb, 'artifacts', appId, 'public', 'data', 'products', prod.id);
-                batch.set(ref, prod);
-              });
-              await batch.commit();
-            } catch (seedErr) {
-              console.warn('Erro ao semear produtos iniciais:', seedErr);
-            }
+            await ensureCollectionProvisioned('products');
             return;
           }
 
           const list = [];
           snapshot.forEach((docSnap) => {
             const item = docSnap.data() || {};
+            if (item._isSchemaMeta) return;
             list.push({
               id: String(item.id || docSnap.id),
               name: String(item.name || 'Produto NEY OVOS').trim(),
@@ -1540,16 +1620,22 @@
         },
         (err) => console.warn('Erro listener products:', err)
       );
+    }
 
-      // 3. Escuta em tempo real dos pedidos recebidos
+    function ensureOrdersListener() {
+      if (!firestoreDb || !currentUser || activeListeners.orders) return;
+      activeListeners.orders = true;
+
       onSnapshot(
         getOrdersCollectionRef(),
         (snapshot) => {
           const fetchedOrders = [];
           snapshot.forEach((docSnap) => {
+            const data = docSnap.data() || {};
+            if (data._isSchemaMeta) return;
             fetchedOrders.push({
               id: docSnap.id,
-              ...(docSnap.data() || {})
+              ...data
             });
           });
 
@@ -1567,11 +1653,45 @@
       );
     }
 
+    async function initFirebaseBackend() {
+      try {
+        firebaseApp = initializeApp(firebaseConfig);
+        firebaseAuth = getAuth(firebaseApp);
+        firestoreDb = getFirestore(firebaseApp);
+
+        onAuthStateChanged(firebaseAuth, async (user) => {
+          currentUser = user;
+          if (user && !isFirebaseReady) {
+            isFirebaseReady = true;
+            setCloudSyncStatus('online', 'Firebase Sob Demanda');
+            ensureSettingsListener();
+            ensureProductsListener();
+            await ensureCollectionProvisioned('settings');
+          }
+        });
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(firebaseAuth, __initial_auth_token);
+        } else {
+          await signInAnonymously(firebaseAuth);
+        }
+      } catch (err) {
+        console.warn('Aviso Firebase (operando com cache local):', err);
+        setCloudSyncStatus('offline', 'Offline / Cache Local');
+      }
+    }
+
     async function persistConfigToCloudAndLocal(cfg) {
       saveLocalConfig(cfg);
       if (isFirebaseReady && firestoreDb && currentUser) {
         try {
-          await setDoc(getSettingsDocRef(), cfg);
+          await ensureCollectionProvisioned('settings');
+          await setDoc(getSettingsDocRef(), {
+            ...cfg,
+            updatedAtMs: Date.now(),
+            updatedAtIso: new Date().toISOString()
+          });
+          await recordSystemLog('settings', 'save_settings', { storeName: cfg.storeName });
           return true;
         } catch (err) {
           console.error('Erro ao salvar configurações no Firebase:', err);
@@ -1586,8 +1706,14 @@
       saveLocalProducts(products);
       if (isFirebaseReady && firestoreDb && currentUser) {
         try {
-          const ref = doc(firestoreDb, 'artifacts', appId, 'public', 'data', 'products', productObj.id);
-          await setDoc(ref, productObj);
+          ensureProductsListener();
+          const ref = getPublicDocRef(DB_SCHEMA.products.collection, productObj.id);
+          await setDoc(ref, {
+            ...productObj,
+            updatedAtMs: Date.now(),
+            updatedAtIso: new Date().toISOString()
+          });
+          await recordSystemLog('products', 'upsert_product', { productId: productObj.id, name: productObj.name });
           return true;
         } catch (err) {
           console.error('Erro ao salvar produto no Firebase:', err);
@@ -1602,25 +1728,70 @@
       saveLocalProducts(products);
       if (isFirebaseReady && firestoreDb && currentUser) {
         try {
-          const ref = doc(firestoreDb, 'artifacts', appId, 'public', 'data', 'products', productId);
+          const ref = getPublicDocRef(DB_SCHEMA.products.collection, productId);
           await deleteDoc(ref);
+          await recordSystemLog('products', 'delete_product', { productId });
         } catch (err) {
           console.error('Erro ao excluir produto no Firebase:', err);
         }
       }
     }
 
+    async function upsertCustomerFromOrder(customerName, customerAddress, orderTotal) {
+      if (!isFirebaseReady || !firestoreDb || !currentUser) return;
+      try {
+        await ensureCollectionProvisioned('customers');
+        const normalizedSlug = `${customerName || 'cliente'}-${customerAddress || ''}`
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '')
+          .slice(0, 60) || `cli-${Date.now()}`;
+
+        const customerRef = getPublicDocRef(DB_SCHEMA.customers.collection, normalizedSlug);
+        const snap = await getDoc(customerRef);
+        const prev = snap.exists() ? (snap.data() || {}) : {};
+
+        await setDoc(customerRef, {
+          id: normalizedSlug,
+          name: customerName,
+          address: customerAddress,
+          ordersCount: Number(prev.ordersCount || 0) + 1,
+          totalSpent: Number((Number(prev.totalSpent || 0) + Number(orderTotal || 0)).toFixed(2)),
+          lastOrderAtMs: Date.now(),
+          lastOrderAtIso: new Date().toISOString()
+        }, { merge: true });
+      } catch (err) {
+        console.warn('Não foi possível atualizar registro de cliente:', err);
+      }
+    }
+
     async function saveOrderToFirebase(orderPayload) {
       if (!isFirebaseReady || !firestoreDb || !currentUser) return;
       try {
+        await ensureCollectionProvisioned('orders');
+        ensureOrdersListener();
+
         const orderId = `ped-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-        const ref = doc(firestoreDb, 'artifacts', appId, 'public', 'data', 'orders', orderId);
+        const ref = getPublicDocRef(DB_SCHEMA.orders.collection, orderId);
         await setDoc(ref, {
           id: orderId,
           ...orderPayload,
           createdAtMs: Date.now(),
           createdAtIso: new Date().toISOString(),
           status: 'Novo Pedido'
+        });
+
+        await upsertCustomerFromOrder(
+          orderPayload.customerName,
+          orderPayload.customerAddress,
+          orderPayload.total
+        );
+        await recordSystemLog('orders', 'create_order', {
+          orderId,
+          total: orderPayload.total,
+          paymentMethod: orderPayload.paymentMethod
         });
       } catch (err) {
         console.warn('Não foi possível registrar o pedido no Firebase:', err);
@@ -1630,8 +1801,14 @@
     async function updateOrderStatusInFirebase(orderId, newStatus) {
       if (!isFirebaseReady || !firestoreDb || !currentUser) return;
       try {
-        const ref = doc(firestoreDb, 'artifacts', appId, 'public', 'data', 'orders', orderId);
-        await setDoc(ref, { status: newStatus }, { merge: true });
+        ensureOrdersListener();
+        const ref = getPublicDocRef(DB_SCHEMA.orders.collection, orderId);
+        await setDoc(ref, {
+          status: newStatus,
+          updatedAtMs: Date.now(),
+          updatedAtIso: new Date().toISOString()
+        }, { merge: true });
+        await recordSystemLog('orders', 'update_status', { orderId, status: newStatus });
         showToast(`Status do pedido atualizado para "${newStatus}".`);
       } catch (err) {
         console.error('Erro ao atualizar status do pedido:', err);
@@ -1642,8 +1819,9 @@
     async function deleteOrderInFirebase(orderId) {
       if (!isFirebaseReady || !firestoreDb || !currentUser) return;
       try {
-        const ref = doc(firestoreDb, 'artifacts', appId, 'public', 'data', 'orders', orderId);
+        const ref = getPublicDocRef(DB_SCHEMA.orders.collection, orderId);
         await deleteDoc(ref);
+        await recordSystemLog('orders', 'delete_order', { orderId });
         showToast('Pedido removido do histórico.');
       } catch (err) {
         console.error('Erro ao excluir pedido:', err);
@@ -2640,7 +2818,6 @@
         ? 'PIX PELO CARRINHO (QR Code gerado no pedido)'
         : 'PIX NA ENTREGA (pagamento no recebimento)';
 
-      // Grava o pedido em tempo real no Firebase Firestore
       await saveOrderToFirebase({
         customerName,
         customerAddress,
@@ -2705,10 +2882,17 @@
       overlay.classList.remove('flex');
     }
 
-    function showAdminDashboard() {
+    async function showAdminDashboard() {
       isAdminAuthenticated = true;
       document.getElementById('adminLoginScreen').classList.add('hidden');
       document.getElementById('adminDashboardScreen').classList.remove('hidden');
+
+      if (isFirebaseReady && firestoreDb && currentUser) {
+        await ensureCollectionProvisioned('orders');
+        ensureOrdersListener();
+        ensureProductsListener();
+      }
+
       populateAdminFormFields();
       updateAdminAppearancePreviews();
       resetProductEditorForm();
@@ -2717,7 +2901,7 @@
       renderAdminExampleQr();
     }
 
-    function switchAdminTab(tabName) {
+    async function switchAdminTab(tabName) {
       document.querySelectorAll('.admin-tab-btn').forEach((btn) => {
         const active = btn.dataset.adminTab === tabName;
         btn.className = active
@@ -2741,8 +2925,15 @@
       if (tabName === 'pagamento') {
         renderAdminExampleQr();
       } else if (tabName === 'produtos') {
+        if (isFirebaseReady && firestoreDb && currentUser) {
+          ensureProductsListener();
+        }
         renderAdminProductsList();
       } else if (tabName === 'pedidos') {
+        if (isFirebaseReady && firestoreDb && currentUser) {
+          await ensureCollectionProvisioned('orders');
+          ensureOrdersListener();
+        }
         renderAdminOrdersList();
       } else if (tabName === 'aparencia') {
         updateAdminAppearancePreviews();
@@ -3113,12 +3304,13 @@
         try {
           const batch = writeBatch(firestoreDb);
           previousIds.forEach((oldId) => {
-            batch.delete(doc(firestoreDb, 'artifacts', appId, 'public', 'data', 'products', oldId));
+            batch.delete(getPublicDocRef(DB_SCHEMA.products.collection, oldId));
           });
           DEFAULT_PRODUCTS.forEach((prod) => {
-            batch.set(doc(firestoreDb, 'artifacts', appId, 'public', 'data', 'products', prod.id), prod);
+            batch.set(getPublicDocRef(DB_SCHEMA.products.collection, prod.id), prod);
           });
           await batch.commit();
+          await recordSystemLog('products', 'restore_default_catalog', { count: DEFAULT_PRODUCTS.length });
         } catch (err) {
           console.error('Erro ao restaurar catálogo no Firebase:', err);
         }
