@@ -666,6 +666,12 @@
         <!-- Corpo Rolável das Abas -->
         <div class="flex-1 overflow-y-auto p-5 sm:p-7 space-y-6">
 
+          <!-- Aviso de Diagnóstico Firebase caso ocorra bloqueio de regra ou rede -->
+          <div id="admFirebaseDiagnosticBox" class="hidden rounded-2xl border border-red-300 bg-red-50 p-4 text-xs text-red-900 space-y-1">
+            <p class="font-extrabold">⚠️ Atenção ao salvar no Firestore:</p>
+            <p id="admFirebaseDiagnosticText" class="font-mono break-all"></p>
+          </div>
+
           <!-- ==================== ABA 1: PAGAMENTO PIX ==================== -->
           <div id="adminTabPagamento" class="admin-tab-panel space-y-6">
             <div class="bg-orange-50/70 border border-orange-200 rounded-2xl p-4 sm:p-5 space-y-4">
@@ -1451,6 +1457,7 @@
     let firestoreDb = null;
     let currentUser = null;
     let isFirebaseReady = false;
+    let authReadyPromise = null;
 
     const activeListeners = {
       settings: false,
@@ -1482,6 +1489,21 @@
       }
     }
 
+    function showFirebaseDiagnostic(errMessage = '') {
+      const box = document.getElementById('admFirebaseDiagnosticBox');
+      const text = document.getElementById('admFirebaseDiagnosticText');
+      if (!box || !text) return;
+
+      if (!errMessage) {
+        box.classList.add('hidden');
+        text.textContent = '';
+        return;
+      }
+
+      box.classList.remove('hidden');
+      text.textContent = `${errMessage} — Verifique no Firebase Console se o Cloud Firestore foi criado (em "Criar banco de dados") e se as Regras permitem leitura/escrita.`;
+    }
+
     function getPublicCollectionRef(collectionName) {
       return collection(firestoreDb, 'artifacts', appId, 'public', 'data', collectionName);
     }
@@ -1510,6 +1532,14 @@
       return getPublicCollectionRef(DB_SCHEMA.systemLogs.collection);
     }
 
+    async function waitForFirebaseAuthReady() {
+      if (isFirebaseReady && firestoreDb && currentUser) return true;
+      if (authReadyPromise) {
+        return await authReadyPromise;
+      }
+      return false;
+    }
+
     async function recordSystemLog(moduleName, action, details = {}) {
       if (!isFirebaseReady || !firestoreDb || !currentUser) return;
       try {
@@ -1528,7 +1558,9 @@
     }
 
     async function ensureCollectionProvisioned(collectionKey) {
-      if (!firestoreDb || !currentUser) return false;
+      const ready = await waitForFirebaseAuthReady();
+      if (!ready || !firestoreDb || !currentUser) return false;
+
       const schema = DB_SCHEMA[collectionKey];
       if (!schema) return false;
 
@@ -1577,6 +1609,7 @@
         }
       } catch (err) {
         console.warn(`Falha ao provisionar coleção "${collectionKey}" sob demanda:`, err);
+        showFirebaseDiagnostic(err?.message || String(err));
       }
       return false;
     }
@@ -1613,7 +1646,10 @@
             renderAdminExampleQr();
           }
         },
-        (err) => console.warn('Erro listener settings:', err)
+        (err) => {
+          console.warn('Erro listener settings:', err);
+          showFirebaseDiagnostic(err?.message || String(err));
+        }
       );
     }
 
@@ -1658,7 +1694,10 @@
             renderAdminProductsList();
           }
         },
-        (err) => console.warn('Erro listener products:', err)
+        (err) => {
+          console.warn('Erro listener products:', err);
+          showFirebaseDiagnostic(err?.message || String(err));
+        }
       );
     }
 
@@ -1693,58 +1732,77 @@
       );
     }
 
-    async function initFirebaseBackend() {
-      try {
-        firebaseApp = initializeApp(firebaseConfig);
-        firebaseAuth = getAuth(firebaseApp);
-        firestoreDb = getFirestore(firebaseApp);
+    function initFirebaseBackend() {
+      authReadyPromise = new Promise(async (resolve) => {
+        try {
+          firebaseApp = initializeApp(firebaseConfig);
+          firebaseAuth = getAuth(firebaseApp);
+          firestoreDb = getFirestore(firebaseApp);
 
-        onAuthStateChanged(firebaseAuth, async (user) => {
-          currentUser = user;
-          if (user && !isFirebaseReady) {
-            isFirebaseReady = true;
-            setCloudSyncStatus('online', 'Firebase Sob Demanda');
-            ensureSettingsListener();
-            ensureProductsListener();
-            await ensureCollectionProvisioned('settings');
+          let resolvedOnce = false;
+          const finishAuth = (ok) => {
+            if (!resolvedOnce) {
+              resolvedOnce = true;
+              resolve(ok);
+            }
+          };
+
+          onAuthStateChanged(firebaseAuth, async (user) => {
+            if (user) {
+              currentUser = user;
+              isFirebaseReady = true;
+              setCloudSyncStatus('online', 'Firebase Conectado');
+              ensureSettingsListener();
+              ensureProductsListener();
+              await ensureCollectionProvisioned('settings');
+              finishAuth(true);
+            }
+          });
+
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await signInWithCustomToken(firebaseAuth, __initial_auth_token);
+          } else {
+            await signInAnonymously(firebaseAuth);
           }
-        });
-
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          await signInWithCustomToken(firebaseAuth, __initial_auth_token);
-        } else {
-          await signInAnonymously(firebaseAuth);
+        } catch (err) {
+          console.warn('Aviso Firebase (operando com cache local):', err);
+          setCloudSyncStatus('offline', 'Offline / Cache Local');
+          showFirebaseDiagnostic(err?.message || String(err));
+          resolve(false);
         }
-      } catch (err) {
-        console.warn('Aviso Firebase (operando com cache local):', err);
-        setCloudSyncStatus('offline', 'Offline / Cache Local');
-      }
+      });
+
+      return authReadyPromise;
     }
 
     async function persistConfigToCloudAndLocal(cfg) {
       saveLocalConfig(cfg);
-      if (isFirebaseReady && firestoreDb && currentUser) {
+      const ready = await waitForFirebaseAuthReady();
+      if (ready && firestoreDb && currentUser) {
         try {
-          await ensureCollectionProvisioned('settings');
           await setDoc(getSettingsDocRef(), {
             ...cfg,
             updatedAtMs: Date.now(),
             updatedAtIso: new Date().toISOString()
           });
+          showFirebaseDiagnostic('');
           await recordSystemLog('settings', 'save_settings', { storeName: cfg.storeName });
           return true;
         } catch (err) {
           console.error('Erro ao salvar configurações no Firebase:', err);
-          showToast('Salvo localmente, mas houve falha ao sincronizar com o Firebase.', 'error');
+          showFirebaseDiagnostic(err?.message || String(err));
+          showToast('Falha ao gravar no Firestore. Veja o aviso em vermelho no painel.', 'error');
           return false;
         }
       }
-      return true;
+      showToast('Firebase ainda não conectado. Salvo apenas no navegador.', 'error');
+      return false;
     }
 
     async function persistProductToCloudAndLocal(productObj) {
       saveLocalProducts(products);
-      if (isFirebaseReady && firestoreDb && currentUser) {
+      const ready = await waitForFirebaseAuthReady();
+      if (ready && firestoreDb && currentUser) {
         try {
           ensureProductsListener();
           const ref = getPublicDocRef(DB_SCHEMA.products.collection, productObj.id);
@@ -1753,26 +1811,32 @@
             updatedAtMs: Date.now(),
             updatedAtIso: new Date().toISOString()
           });
+          showFirebaseDiagnostic('');
           await recordSystemLog('products', 'upsert_product', { productId: productObj.id, name: productObj.name });
           return true;
         } catch (err) {
           console.error('Erro ao salvar produto no Firebase:', err);
-          showToast('Erro ao salvar produto no Firebase. Verifique o tamanho da imagem.', 'error');
+          showFirebaseDiagnostic(err?.message || String(err));
+          showToast('Erro ao salvar produto no Firebase. Veja o aviso no painel.', 'error');
           return false;
         }
       }
-      return true;
+      showToast('Firebase ainda não conectado. Produto salvo apenas localmente.', 'error');
+      return false;
     }
 
     async function deleteProductFromCloudAndLocal(productId) {
       saveLocalProducts(products);
-      if (isFirebaseReady && firestoreDb && currentUser) {
+      const ready = await waitForFirebaseAuthReady();
+      if (ready && firestoreDb && currentUser) {
         try {
           const ref = getPublicDocRef(DB_SCHEMA.products.collection, productId);
           await deleteDoc(ref);
+          showFirebaseDiagnostic('');
           await recordSystemLog('products', 'delete_product', { productId });
         } catch (err) {
           console.error('Erro ao excluir produto no Firebase:', err);
+          showFirebaseDiagnostic(err?.message || String(err));
         }
       }
     }
@@ -1808,7 +1872,8 @@
     }
 
     async function saveOrderToFirebase(orderPayload) {
-      if (!isFirebaseReady || !firestoreDb || !currentUser) return;
+      const ready = await waitForFirebaseAuthReady();
+      if (!ready || !firestoreDb || !currentUser) return;
       try {
         await ensureCollectionProvisioned('orders');
         ensureOrdersListener();
@@ -1839,7 +1904,8 @@
     }
 
     async function updateOrderStatusInFirebase(orderId, newStatus) {
-      if (!isFirebaseReady || !firestoreDb || !currentUser) return;
+      const ready = await waitForFirebaseAuthReady();
+      if (!ready || !firestoreDb || !currentUser) return;
       try {
         ensureOrdersListener();
         const ref = getPublicDocRef(DB_SCHEMA.orders.collection, orderId);
@@ -1857,7 +1923,8 @@
     }
 
     async function deleteOrderInFirebase(orderId) {
-      if (!isFirebaseReady || !firestoreDb || !currentUser) return;
+      const ready = await waitForFirebaseAuthReady();
+      if (!ready || !firestoreDb || !currentUser) return;
       try {
         const ref = getPublicDocRef(DB_SCHEMA.orders.collection, orderId);
         await deleteDoc(ref);
@@ -2936,7 +3003,8 @@
       document.getElementById('adminLoginScreen').classList.add('hidden');
       document.getElementById('adminDashboardScreen').classList.remove('hidden');
 
-      if (isFirebaseReady && firestoreDb && currentUser) {
+      const ready = await waitForFirebaseAuthReady();
+      if (ready && firestoreDb && currentUser) {
         await ensureCollectionProvisioned('orders');
         ensureOrdersListener();
         ensureProductsListener();
@@ -3236,6 +3304,7 @@
     };
 
     async function saveProductFromEditor() {
+      const saveBtn = document.getElementById('admSaveProductBtn');
       const existingId = (document.getElementById('admProdId')?.value || '').trim();
       const name = (document.getElementById('admProdName')?.value || '').trim();
       const category = (document.getElementById('admProdCategory')?.value || '').trim() || 'Brancos';
@@ -3259,41 +3328,56 @@
         return;
       }
 
-      const existingProd = products.find((p) => p.id === existingId);
-      const productData = {
-        id: existingId || `prod-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        name,
-        category,
-        unit,
-        description,
-        price: Number(rawPrice.toFixed(2)),
-        badge,
-        emoji,
-        imageDataUrl: adminDraftProductImage || '',
-        available,
-        featured,
-        orderIndex: existingProd ? Number(existingProd.orderIndex || 1) : products.length + 1
-      };
-
-      const idx = products.findIndex((p) => p.id === existingId);
-      if (idx !== -1) {
-        products[idx] = productData;
-        cart = cart.map((cItem) => cItem.id === productData.id
-          ? { ...cItem, name: productData.name, price: productData.price, unit: productData.unit }
-          : cItem
-        );
-        saveCartToStorage();
-      } else {
-        products.unshift(productData);
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Salvando...';
       }
 
-      await persistProductToCloudAndLocal(productData);
-      renderCategoryFilters();
-      renderProducts();
-      renderAdminProductsList();
-      updateCartUI();
-      resetProductEditorForm();
-      showToast(`Produto "${productData.name}" salvo com sucesso!`);
+      try {
+        const existingProd = products.find((p) => p.id === existingId);
+        const productData = {
+          id: existingId || `prod-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          name,
+          category,
+          unit,
+          description,
+          price: Number(rawPrice.toFixed(2)),
+          badge,
+          emoji,
+          imageDataUrl: adminDraftProductImage || '',
+          available,
+          featured,
+          orderIndex: existingProd ? Number(existingProd.orderIndex || 1) : products.length + 1
+        };
+
+        const idx = products.findIndex((p) => p.id === existingId);
+        if (idx !== -1) {
+          products[idx] = productData;
+          cart = cart.map((cItem) => cItem.id === productData.id
+            ? { ...cItem, name: productData.name, price: productData.price, unit: productData.unit }
+            : cItem
+          );
+          saveCartToStorage();
+        } else {
+          products.unshift(productData);
+        }
+
+        const saved = await persistProductToCloudAndLocal(productData);
+        renderCategoryFilters();
+        renderProducts();
+        renderAdminProductsList();
+        updateCartUI();
+        resetProductEditorForm();
+
+        if (saved) {
+          showToast(`Produto "${productData.name}" salvo no Firebase!`);
+        }
+      } finally {
+        if (saveBtn) {
+          saveBtn.disabled = false;
+          saveBtn.textContent = 'Salvar Produto no Firebase';
+        }
+      }
     }
 
     window.duplicateProductInAdmin = async function (productId) {
@@ -3352,19 +3436,24 @@
       products = deepClone(DEFAULT_PRODUCTS);
       saveLocalProducts(products);
 
-      if (isFirebaseReady && firestoreDb && currentUser) {
+      const ready = await waitForFirebaseAuthReady();
+      if (ready && firestoreDb && currentUser) {
         try {
           const batch = writeBatch(firestoreDb);
           previousIds.forEach((oldId) => {
-            batch.delete(getPublicDocRef(DB_SCHEMA.products.collection, oldId));
+            if (oldId !== '_schema_meta') {
+              batch.delete(getPublicDocRef(DB_SCHEMA.products.collection, oldId));
+            }
           });
           DEFAULT_PRODUCTS.forEach((prod) => {
             batch.set(getPublicDocRef(DB_SCHEMA.products.collection, prod.id), prod);
           });
           await batch.commit();
+          showFirebaseDiagnostic('');
           await recordSystemLog('products', 'restore_default_catalog', { count: DEFAULT_PRODUCTS.length });
         } catch (err) {
           console.error('Erro ao restaurar catálogo no Firebase:', err);
+          showFirebaseDiagnostic(err?.message || String(err));
         }
       }
 
@@ -3520,6 +3609,7 @@
     }
 
     async function saveAdminSettings() {
+      const saveBtn = document.getElementById('saveAdminSettingsBtn');
       const enablePixCart = Boolean(document.getElementById('admEnablePixCart')?.checked);
       const enablePixDelivery = Boolean(document.getElementById('admEnablePixDelivery')?.checked);
 
@@ -3541,64 +3631,89 @@
         return;
       }
 
-      const storeName = (document.getElementById('admStoreName')?.value || '').trim() || 'NEY OVOS';
-      const storeTagline = (document.getElementById('admStoreTagline')?.value || '').trim() || DEFAULT_CONFIG.storeTagline;
-      const whatsapp = (document.getElementById('admWhatsapp')?.value || '').trim() || '19999999999';
-      const address = (document.getElementById('admAddress')?.value || '').trim() || 'Limeira e região - SP';
-      const hours = (document.getElementById('admHours')?.value || '').trim() || 'Seg a Sáb • 07h às 19h';
-      const heroBadge = (document.getElementById('admHeroBadge')?.value || '').trim() || DEFAULT_CONFIG.heroBadge;
-      const heroTitle = (document.getElementById('admHeroTitle')?.value || '').trim() || DEFAULT_CONFIG.heroTitle;
-      const heroSubtitle = (document.getElementById('admHeroSubtitle')?.value || '').trim() || DEFAULT_CONFIG.heroSubtitle;
-      const notice = (document.getElementById('admNotice')?.value || '').trim() || DEFAULT_CONFIG.notice;
-      const adminPassword = (document.getElementById('admPasswordConfig')?.value || '').trim() || '1234';
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Salvando no Firebase...';
+      }
 
-      appConfig = {
-        ...appConfig,
-        storeName,
-        storeTagline,
-        whatsapp,
-        address,
-        hours,
-        heroBadge,
-        heroTitle,
-        heroSubtitle,
-        notice,
-        adminPassword,
-        payment: {
-          enablePixCart,
-          enablePixDelivery,
-          pixKey,
-          merchantName,
-          merchantCity,
-          txId
-        },
-        appearance: {
-          logoDataUrl: appConfig.appearance?.logoDataUrl || '',
-          bannerDataUrl: appConfig.appearance?.bannerDataUrl || ''
+      try {
+        const storeName = (document.getElementById('admStoreName')?.value || '').trim() || 'NEY OVOS';
+        const storeTagline = (document.getElementById('admStoreTagline')?.value || '').trim() || DEFAULT_CONFIG.storeTagline;
+        const whatsapp = (document.getElementById('admWhatsapp')?.value || '').trim() || '19999999999';
+        const address = (document.getElementById('admAddress')?.value || '').trim() || 'Limeira e região - SP';
+        const hours = (document.getElementById('admHours')?.value || '').trim() || 'Seg a Sáb • 07h às 19h';
+        const heroBadge = (document.getElementById('admHeroBadge')?.value || '').trim() || DEFAULT_CONFIG.heroBadge;
+        const heroTitle = (document.getElementById('admHeroTitle')?.value || '').trim() || DEFAULT_CONFIG.heroTitle;
+        const heroSubtitle = (document.getElementById('admHeroSubtitle')?.value || '').trim() || DEFAULT_CONFIG.heroSubtitle;
+        const notice = (document.getElementById('admNotice')?.value || '').trim() || DEFAULT_CONFIG.notice;
+        const adminPassword = (document.getElementById('admPasswordConfig')?.value || '').trim() || '1234';
+
+        appConfig = {
+          ...appConfig,
+          storeName,
+          storeTagline,
+          whatsapp,
+          address,
+          hours,
+          heroBadge,
+          heroTitle,
+          heroSubtitle,
+          notice,
+          adminPassword,
+          payment: {
+            enablePixCart,
+            enablePixDelivery,
+            pixKey,
+            merchantName,
+            merchantCity,
+            txId
+          },
+          appearance: {
+            logoDataUrl: appConfig.appearance?.logoDataUrl || '',
+            bannerDataUrl: appConfig.appearance?.bannerDataUrl || ''
+          }
+        };
+
+        const saved = await persistConfigToCloudAndLocal(appConfig);
+        if (saved) {
+          applyConfigToUI();
+          renderAdminExampleQr();
+          showToast('Tudo salvo no Firebase e exibido na página!');
         }
-      };
-
-      const saved = await persistConfigToCloudAndLocal(appConfig);
-      if (saved) {
-        applyConfigToUI();
-        renderAdminExampleQr();
-        showToast('Tudo salvo no Firebase e exibido na página!');
+      } finally {
+        if (saveBtn) {
+          saveBtn.disabled = false;
+          saveBtn.textContent = 'Salvar no Firebase';
+        }
       }
     }
 
     async function restoreDefaultSettings() {
-      appConfig = deepClone(DEFAULT_CONFIG);
-      selectedCategory = 'todos';
-      adminDraftProductImage = '';
+      const restoreBtn = document.getElementById('restoreDefaultBtn');
+      if (restoreBtn) {
+        restoreBtn.disabled = true;
+        restoreBtn.textContent = 'Restaurando...';
+      }
 
-      await persistConfigToCloudAndLocal(appConfig);
-      await restoreDefaultCatalog();
+      try {
+        appConfig = deepClone(DEFAULT_CONFIG);
+        selectedCategory = 'todos';
+        adminDraftProductImage = '';
 
-      populateAdminFormFields();
-      updateAdminAppearancePreviews();
-      applyConfigToUI();
-      renderAdminExampleQr();
-      showToast('Configurações e catálogo padrão restaurados no Firebase!');
+        await persistConfigToCloudAndLocal(appConfig);
+        await restoreDefaultCatalog();
+
+        populateAdminFormFields();
+        updateAdminAppearancePreviews();
+        applyConfigToUI();
+        renderAdminExampleQr();
+        showToast('Configurações e catálogo padrão restaurados no Firebase!');
+      } finally {
+        if (restoreBtn) {
+          restoreBtn.disabled = false;
+          restoreBtn.textContent = 'Restaurar Padrão';
+        }
+      }
     }
 
     /**
