@@ -19,11 +19,10 @@
   <!-- Tailwind CSS via CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
 
-  <!-- Biblioteca QRCode via CDN para renderização de QR Code válido -->
+  <!-- Biblioteca QRCode via CDN para renderização de QR Code EMV válido -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
   <script>
-    // Configuração de tema e cores laranja profissionais do Tailwind CSS
     tailwind.config = {
       theme: {
         extend: {
@@ -71,7 +70,6 @@
       overflow-x: hidden;
     }
 
-    /* Estilização suave para scrollbar */
     ::-webkit-scrollbar {
       width: 8px;
       height: 8px;
@@ -87,7 +85,6 @@
       background: #F97316;
     }
 
-    /* Centralização do QR Code gerado pela biblioteca qrcodejs */
     #pixQrContainer img,
     #pixQrContainer canvas,
     #adminPreviewQr img,
@@ -98,6 +95,29 @@
   </style>
 </head>
 <body class="min-h-screen flex flex-col bg-[#FFFBF7] text-stone-900">
+
+  <!-- Garantia antecipada dos handlers de erro de imagem antes da renderização do DOM -->
+  <script>
+    window.handleLogoError = window.handleLogoError || function () {
+      var logoImg = document.getElementById('headerLogoImg');
+      var logoDefault = document.getElementById('headerLogoDefault');
+      if (logoImg) {
+        logoImg.classList.add('hidden');
+        logoImg.removeAttribute('src');
+      }
+      if (logoDefault) {
+        logoDefault.classList.remove('hidden');
+      }
+    };
+
+    window.handleBannerError = window.handleBannerError || function () {
+      var bannerImg = document.getElementById('heroBannerImg');
+      if (bannerImg) {
+        bannerImg.classList.add('hidden');
+        bannerImg.removeAttribute('src');
+      }
+    };
+  </script>
 
   <!-- Toast / Caixa de Notificação (sem uso de alert/confirm) -->
   <div id="toastContainer" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
@@ -115,9 +135,15 @@
           </svg>
         </div>
         <div class="min-w-0">
-          <span id="headerStoreName" class="block text-lg sm:text-xl font-extrabold tracking-tight text-stone-900 group-hover:text-orange-600 transition truncate">
-            NEY OVOS
-          </span>
+          <div class="flex items-center gap-2">
+            <span id="headerStoreName" class="block text-lg sm:text-xl font-extrabold tracking-tight text-stone-900 group-hover:text-orange-600 transition truncate">
+              NEY OVOS
+            </span>
+            <span id="cloudSyncBadge" title="Status da sincronização com Firebase" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+              <span>Sincronizando...</span>
+            </span>
+          </div>
           <span id="headerStoreTagline" class="hidden sm:block text-xs text-stone-500 truncate">
             Frescor, qualidade e entrega rápida
           </span>
@@ -520,7 +546,7 @@
           </div>
           <div>
             <h2 class="text-base sm:text-xl font-black tracking-tight">Painel Administrativo — NEY OVOS</h2>
-            <p class="text-xs text-orange-100">Configure pagamentos Pix, produtos, dados da empresa, logo e capa</p>
+            <p class="text-xs text-orange-100">Banco de Dados Firebase sincronizado • Pagamentos, Produtos, Pedidos, Empresa e Capa</p>
           </div>
         </div>
         <button
@@ -544,7 +570,7 @@
             </span>
             <h3 class="text-xl font-black text-stone-900">Acesso Restrito do Administrador</h3>
             <p class="text-xs sm:text-sm text-stone-600">
-              Digite a senha do painel para configurar a loja.
+              Digite a senha do painel para configurar a loja e o banco Firebase.
             </p>
           </div>
 
@@ -590,32 +616,39 @@
 
         <!-- Abas do Painel ADM -->
         <div class="px-5 sm:px-7 pt-4 bg-stone-50 border-b border-stone-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
-          <div class="flex flex-wrap gap-2">
+          <div class="flex flex-wrap gap-1.5 sm:gap-2">
             <button
               type="button"
               data-admin-tab="pagamento"
-              class="admin-tab-btn px-4 py-2.5 rounded-t-2xl text-xs sm:text-sm font-extrabold bg-white text-orange-600 border-t border-x border-stone-200 cursor-pointer"
+              class="admin-tab-btn px-3.5 sm:px-4 py-2.5 rounded-t-2xl text-xs sm:text-sm font-extrabold bg-white text-orange-600 border-t border-x border-stone-200 cursor-pointer"
             >
               💳 Pagamento Pix
             </button>
             <button
               type="button"
               data-admin-tab="produtos"
-              class="admin-tab-btn px-4 py-2.5 rounded-t-2xl text-xs sm:text-sm font-bold text-stone-600 hover:text-orange-600 cursor-pointer"
+              class="admin-tab-btn px-3.5 sm:px-4 py-2.5 rounded-t-2xl text-xs sm:text-sm font-bold text-stone-600 hover:text-orange-600 cursor-pointer"
             >
               🥚 Produtos
             </button>
             <button
               type="button"
-              data-admin-tab="empresa"
-              class="admin-tab-btn px-4 py-2.5 rounded-t-2xl text-xs sm:text-sm font-bold text-stone-600 hover:text-orange-600 cursor-pointer"
+              data-admin-tab="pedidos"
+              class="admin-tab-btn px-3.5 sm:px-4 py-2.5 rounded-t-2xl text-xs sm:text-sm font-bold text-stone-600 hover:text-orange-600 cursor-pointer"
             >
-              🏢 Dados da Empresa
+              📋 Pedidos (<span id="admTabOrdersBadge">0</span>)
+            </button>
+            <button
+              type="button"
+              data-admin-tab="empresa"
+              class="admin-tab-btn px-3.5 sm:px-4 py-2.5 rounded-t-2xl text-xs sm:text-sm font-bold text-stone-600 hover:text-orange-600 cursor-pointer"
+            >
+              🏢 Empresa
             </button>
             <button
               type="button"
               data-admin-tab="aparencia"
-              class="admin-tab-btn px-4 py-2.5 rounded-t-2xl text-xs sm:text-sm font-bold text-stone-600 hover:text-orange-600 cursor-pointer"
+              class="admin-tab-btn px-3.5 sm:px-4 py-2.5 rounded-t-2xl text-xs sm:text-sm font-bold text-stone-600 hover:text-orange-600 cursor-pointer"
             >
               🖼️ Logo e Capa
             </button>
@@ -762,13 +795,13 @@
             </div>
           </div>
 
-          <!-- ==================== ABA PRODUTOS (CATÁLOGO COMPLETO) ==================== -->
+          <!-- ==================== ABA 2: PRODUTOS (CATÁLOGO COMPLETO) ==================== -->
           <div id="adminTabProdutos" class="admin-tab-panel hidden space-y-6">
             <div class="bg-orange-50/70 border border-orange-200 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <h3 class="text-base sm:text-lg font-black text-stone-900">Gerenciamento Completo de Produtos</h3>
                 <p class="text-xs sm:text-sm text-stone-600">
-                  Crie novos itens, edite preços, embalagens, estoque, promoções e troque imagens via upload local.
+                  Crie novos itens, edite preços, embalagens, estoque, promoções e troque imagens via upload local sincronizado no Firebase.
                 </p>
               </div>
               <div class="flex flex-wrap items-center gap-2 shrink-0">
@@ -827,7 +860,7 @@
 
                   <label class="flex items-center gap-2 text-xs font-semibold text-stone-700 cursor-pointer select-none">
                     <input id="admProdCompressImage" type="checkbox" class="accent-orange-600 rounded" checked />
-                    <span>Comprimir imagem automaticamente para salvar rápido</span>
+                    <span>Comprimir imagem automaticamente para salvar no Firebase</span>
                   </label>
 
                   <div class="grid grid-cols-2 gap-2 pt-1">
@@ -945,7 +978,7 @@
                       type="button"
                       class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white text-xs sm:text-sm font-extrabold shadow-md shadow-orange-500/20 transition cursor-pointer"
                     >
-                      Salvar Produto no Catálogo
+                      Salvar Produto no Firebase
                     </button>
                   </div>
                 </div>
@@ -963,7 +996,24 @@
             </div>
           </div>
 
-          <!-- ==================== ABA 2: DADOS DA EMPRESA ==================== -->
+          <!-- ==================== ABA 3: PEDIDOS RECEBIDOS (FIREBASE) ==================== -->
+          <div id="adminTabPedidos" class="admin-tab-panel hidden space-y-5">
+            <div class="bg-orange-50/70 border border-orange-200 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="text-base sm:text-lg font-black text-stone-900">Pedidos Registrados em Tempo Real</h3>
+                <p class="text-xs sm:text-sm text-stone-600">
+                  Acompanhe os pedidos enviados pelo carrinho da loja, atualize o status ou remova pedidos antigos.
+                </p>
+              </div>
+              <span class="px-3 py-1.5 rounded-xl bg-white border border-orange-200 text-xs font-extrabold text-orange-700">
+                Total: <span id="admOrdersTotalCount">0</span> pedido(s)
+              </span>
+            </div>
+
+            <div id="admOrdersListContainer" class="space-y-3"></div>
+          </div>
+
+          <!-- ==================== ABA 4: DADOS DA EMPRESA ==================== -->
           <div id="adminTabEmpresa" class="admin-tab-panel hidden space-y-5">
             <div class="bg-white border border-stone-200 rounded-2xl p-4 sm:p-6 space-y-4">
               <h3 class="text-base sm:text-lg font-black text-stone-900">Informações da Empresa e Atendimento</h3>
@@ -1052,7 +1102,7 @@
             </div>
           </div>
 
-          <!-- ==================== ABA 3: UPLOAD DE LOGO E CAPA ==================== -->
+          <!-- ==================== ABA 5: UPLOAD DE LOGO E CAPA ==================== -->
           <div id="adminTabAparencia" class="admin-tab-panel hidden space-y-6">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
 
@@ -1139,7 +1189,7 @@
               type="button"
               class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white text-xs sm:text-sm font-extrabold shadow-md shadow-orange-500/20 transition cursor-pointer"
             >
-              Salvar Configurações
+              Salvar no Firebase
             </button>
           </div>
         </div>
@@ -1148,13 +1198,43 @@
     </div>
   </div>
 
-  <!-- ==================== JAVASCRIPT COMPLETO ==================== -->
-  <script>
+  <!-- ==================== JAVASCRIPT COMPLETO + FIREBASE ==================== -->
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+    import {
+      getAuth,
+      signInAnonymously,
+      signInWithCustomToken,
+      onAuthStateChanged
+    } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      getDoc,
+      deleteDoc,
+      collection,
+      onSnapshot,
+      writeBatch
+    } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
     /**
      * =========================================================================
-     * CONFIGURAÇÃO PADRÃO E ESTADO GLOBAL (PERSISTIDO NO LOCALSTORAGE)
+     * CONFIGURAÇÃO DO PROJETO FIREBASE (neyovos-abd7d)
      * =========================================================================
      */
+    const firebaseConfig = {
+      apiKey: "AIzaSyC9UJxQ_O_esmR1nRZ_q9h9dGl_953SZbE",
+      authDomain: "neyovos-abd7d.firebaseapp.com",
+      projectId: "neyovos-abd7d",
+      storageBucket: "neyovos-abd7d.firebasestorage.app",
+      messagingSenderId: "238129864590",
+      appId: "1:238129864590:web:41bcfd9a242007a2f20edf"
+    };
+
+    const rawAppId = typeof __app_id !== 'undefined' ? __app_id : 'neyovos-abd7d';
+    const appId = String(rawAppId).replace(/[^a-zA-Z0-9_-]/g, '_');
+
     const STORAGE_KEY = 'ney_ovos_config_v1';
     const CART_STORAGE_KEY = 'ney_ovos_cart_v1';
     const PRODUCTS_STORAGE_KEY = 'ney_ovos_products_v1';
@@ -1193,7 +1273,8 @@
         emoji: '🥚',
         imageDataUrl: '',
         available: true,
-        featured: true
+        featured: true,
+        orderIndex: 1
       },
       {
         id: 'bandeja-30-vermelho',
@@ -1206,7 +1287,8 @@
         emoji: '🤎',
         imageDataUrl: '',
         available: true,
-        featured: false
+        featured: false,
+        orderIndex: 2
       },
       {
         id: 'bandeja-30-caipira',
@@ -1219,7 +1301,8 @@
         emoji: '🌾',
         imageDataUrl: '',
         available: true,
-        featured: true
+        featured: true,
+        orderIndex: 3
       },
       {
         id: 'bandeja-30-jumbo',
@@ -1232,7 +1315,8 @@
         emoji: '💪',
         imageDataUrl: '',
         available: true,
-        featured: false
+        featured: false,
+        orderIndex: 4
       },
       {
         id: 'bandeja-30-codorna',
@@ -1245,7 +1329,8 @@
         emoji: '🐣',
         imageDataUrl: '',
         available: true,
-        featured: false
+        featured: false,
+        orderIndex: 5
       },
       {
         id: 'combo-60-brancos',
@@ -1258,13 +1343,11 @@
         emoji: '📦',
         imageDataUrl: '',
         available: true,
-        featured: true
+        featured: true,
+        orderIndex: 6
       }
     ];
 
-    /**
-     * Clona objetos/arrays com segurança mesmo em ambientes antigos sem structuredClone.
-     */
     function deepClone(obj) {
       try {
         if (typeof structuredClone === 'function') {
@@ -1274,9 +1357,6 @@
       return JSON.parse(JSON.stringify(obj));
     }
 
-    /**
-     * Escapa HTML básico para evitar quebra de atributos/textos.
-     */
     function escapeHtml(str) {
       return String(str || '')
         .replace(/&/g, '&amp;')
@@ -1286,15 +1366,290 @@
         .replace(/'/g, '&#39;');
     }
 
-    let appConfig = loadConfig();
-    let products = loadProducts();
-    let cart = loadCart();
+    let appConfig = loadLocalConfig();
+    let products = loadLocalProducts();
+    let orders = [];
+    let cart = loadLocalCart();
     let selectedCategory = 'todos';
     let isAdminAuthenticated = false;
     let adminDraftProductImage = '';
     let logoClickCount = 0;
     let logoClickTimer = null;
     let deferredInstallPrompt = null;
+
+    let firebaseApp = null;
+    let firebaseAuth = null;
+    let firestoreDb = null;
+    let currentUser = null;
+    let isFirebaseReady = false;
+
+    /**
+     * =========================================================================
+     * INICIALIZAÇÃO DO FIREBASE (AUTH + FIRESTORE REALTIME)
+     * =========================================================================
+     */
+    function setCloudSyncStatus(status, label) {
+      const badge = document.getElementById('cloudSyncBadge');
+      if (!badge) return;
+
+      badge.classList.remove('hidden');
+      badge.classList.add('inline-flex');
+
+      if (status === 'online') {
+        badge.className = 'hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200';
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>${escapeHtml(label || 'Nuvem Ativa')}</span>`;
+      } else if (status === 'offline') {
+        badge.className = 'hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-stone-100 text-stone-600 border border-stone-200';
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-stone-400"></span><span>${escapeHtml(label || 'Modo Local')}</span>`;
+      } else {
+        badge.className = 'hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200';
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span><span>${escapeHtml(label || 'Sincronizando...')}</span>`;
+      }
+    }
+
+    function getSettingsDocRef() {
+      return doc(firestoreDb, 'artifacts', appId, 'public', 'data', 'settings', 'main');
+    }
+
+    function getProductsCollectionRef() {
+      return collection(firestoreDb, 'artifacts', appId, 'public', 'data', 'products');
+    }
+
+    function getOrdersCollectionRef() {
+      return collection(firestoreDb, 'artifacts', appId, 'public', 'data', 'orders');
+    }
+
+    async function initFirebaseBackend() {
+      try {
+        firebaseApp = initializeApp(firebaseConfig);
+        firebaseAuth = getAuth(firebaseApp);
+        firestoreDb = getFirestore(firebaseApp);
+
+        onAuthStateChanged(firebaseAuth, async (user) => {
+          currentUser = user;
+          if (user && !isFirebaseReady) {
+            isFirebaseReady = true;
+            setCloudSyncStatus('online', 'Firebase Conectado');
+            await ensureInitialSeedInFirestore();
+            attachRealtimeFirestoreListeners();
+          }
+        });
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(firebaseAuth, __initial_auth_token);
+        } else {
+          await signInAnonymously(firebaseAuth);
+        }
+      } catch (err) {
+        console.warn('Aviso Firebase (operando com cache local):', err);
+        setCloudSyncStatus('offline', 'Offline / Cache Local');
+      }
+    }
+
+    async function ensureInitialSeedInFirestore() {
+      if (!firestoreDb || !currentUser) return;
+      try {
+        const settingsSnap = await getDoc(getSettingsDocRef());
+        if (!settingsSnap.exists()) {
+          await setDoc(getSettingsDocRef(), deepClone(appConfig));
+        }
+      } catch (err) {
+        console.warn('Não foi possível verificar seed inicial no Firestore:', err);
+      }
+    }
+
+    function attachRealtimeFirestoreListeners() {
+      if (!firestoreDb || !currentUser) return;
+
+      // 1. Escuta em tempo real das configurações da loja (Empresa, Pix, Logo, Capa)
+      onSnapshot(
+        getSettingsDocRef(),
+        (snap) => {
+          if (snap.exists()) {
+            const remoteData = snap.data() || {};
+            appConfig = {
+              ...deepClone(DEFAULT_CONFIG),
+              ...remoteData,
+              payment: {
+                ...deepClone(DEFAULT_CONFIG.payment),
+                ...(remoteData.payment || {})
+              },
+              appearance: {
+                ...deepClone(DEFAULT_CONFIG.appearance),
+                ...(remoteData.appearance || {})
+              }
+            };
+            saveLocalConfig(appConfig);
+            applyConfigToUI();
+            if (isAdminAuthenticated) {
+              populateAdminFormFields();
+              updateAdminAppearancePreviews();
+              renderAdminExampleQr();
+            }
+          }
+        },
+        (err) => console.warn('Erro listener settings:', err)
+      );
+
+      // 2. Escuta em tempo real do catálogo de produtos
+      onSnapshot(
+        getProductsCollectionRef(),
+        async (snapshot) => {
+          if (snapshot.empty) {
+            // Semeia os produtos iniciais no Firestore na primeira execução
+            try {
+              const batch = writeBatch(firestoreDb);
+              DEFAULT_PRODUCTS.forEach((prod) => {
+                const ref = doc(firestoreDb, 'artifacts', appId, 'public', 'data', 'products', prod.id);
+                batch.set(ref, prod);
+              });
+              await batch.commit();
+            } catch (seedErr) {
+              console.warn('Erro ao semear produtos iniciais:', seedErr);
+            }
+            return;
+          }
+
+          const list = [];
+          snapshot.forEach((docSnap) => {
+            const item = docSnap.data() || {};
+            list.push({
+              id: String(item.id || docSnap.id),
+              name: String(item.name || 'Produto NEY OVOS').trim(),
+              category: String(item.category || 'Brancos').trim(),
+              unit: String(item.unit || 'Unidade').trim(),
+              description: String(item.description || '').trim(),
+              price: Math.max(0, Number(item.price) || 0),
+              badge: String(item.badge || '').trim(),
+              emoji: String(item.emoji || '🥚').trim() || '🥚',
+              imageDataUrl: typeof item.imageDataUrl === 'string' ? item.imageDataUrl : '',
+              available: item.available !== false,
+              featured: Boolean(item.featured),
+              orderIndex: Number(item.orderIndex || 999)
+            });
+          });
+
+          list.sort((a, b) => (a.orderIndex - b.orderIndex) || a.name.localeCompare(b.name));
+          products = list;
+          saveLocalProducts(products);
+          renderCategoryFilters();
+          renderProducts();
+          if (isAdminAuthenticated) {
+            renderAdminProductsList();
+          }
+        },
+        (err) => console.warn('Erro listener products:', err)
+      );
+
+      // 3. Escuta em tempo real dos pedidos recebidos
+      onSnapshot(
+        getOrdersCollectionRef(),
+        (snapshot) => {
+          const fetchedOrders = [];
+          snapshot.forEach((docSnap) => {
+            fetchedOrders.push({
+              id: docSnap.id,
+              ...(docSnap.data() || {})
+            });
+          });
+
+          fetchedOrders.sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0));
+          orders = fetchedOrders;
+
+          const tabBadge = document.getElementById('admTabOrdersBadge');
+          if (tabBadge) tabBadge.textContent = String(orders.length);
+
+          if (isAdminAuthenticated) {
+            renderAdminOrdersList();
+          }
+        },
+        (err) => console.warn('Erro listener orders:', err)
+      );
+    }
+
+    async function persistConfigToCloudAndLocal(cfg) {
+      saveLocalConfig(cfg);
+      if (isFirebaseReady && firestoreDb && currentUser) {
+        try {
+          await setDoc(getSettingsDocRef(), cfg);
+          return true;
+        } catch (err) {
+          console.error('Erro ao salvar configurações no Firebase:', err);
+          showToast('Salvo localmente, mas houve falha ao sincronizar com o Firebase.', 'error');
+          return false;
+        }
+      }
+      return true;
+    }
+
+    async function persistProductToCloudAndLocal(productObj) {
+      saveLocalProducts(products);
+      if (isFirebaseReady && firestoreDb && currentUser) {
+        try {
+          const ref = doc(firestoreDb, 'artifacts', appId, 'public', 'data', 'products', productObj.id);
+          await setDoc(ref, productObj);
+          return true;
+        } catch (err) {
+          console.error('Erro ao salvar produto no Firebase:', err);
+          showToast('Erro ao salvar produto no Firebase. Verifique o tamanho da imagem.', 'error');
+          return false;
+        }
+      }
+      return true;
+    }
+
+    async function deleteProductFromCloudAndLocal(productId) {
+      saveLocalProducts(products);
+      if (isFirebaseReady && firestoreDb && currentUser) {
+        try {
+          const ref = doc(firestoreDb, 'artifacts', appId, 'public', 'data', 'products', productId);
+          await deleteDoc(ref);
+        } catch (err) {
+          console.error('Erro ao excluir produto no Firebase:', err);
+        }
+      }
+    }
+
+    async function saveOrderToFirebase(orderPayload) {
+      if (!isFirebaseReady || !firestoreDb || !currentUser) return;
+      try {
+        const orderId = `ped-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+        const ref = doc(firestoreDb, 'artifacts', appId, 'public', 'data', 'orders', orderId);
+        await setDoc(ref, {
+          id: orderId,
+          ...orderPayload,
+          createdAtMs: Date.now(),
+          createdAtIso: new Date().toISOString(),
+          status: 'Novo Pedido'
+        });
+      } catch (err) {
+        console.warn('Não foi possível registrar o pedido no Firebase:', err);
+      }
+    }
+
+    async function updateOrderStatusInFirebase(orderId, newStatus) {
+      if (!isFirebaseReady || !firestoreDb || !currentUser) return;
+      try {
+        const ref = doc(firestoreDb, 'artifacts', appId, 'public', 'data', 'orders', orderId);
+        await setDoc(ref, { status: newStatus }, { merge: true });
+        showToast(`Status do pedido atualizado para "${newStatus}".`);
+      } catch (err) {
+        console.error('Erro ao atualizar status do pedido:', err);
+        showToast('Erro ao atualizar status no Firebase.', 'error');
+      }
+    }
+
+    async function deleteOrderInFirebase(orderId) {
+      if (!isFirebaseReady || !firestoreDb || !currentUser) return;
+      try {
+        const ref = doc(firestoreDb, 'artifacts', appId, 'public', 'data', 'orders', orderId);
+        await deleteDoc(ref);
+        showToast('Pedido removido do histórico.');
+      } catch (err) {
+        console.error('Erro ao excluir pedido:', err);
+        showToast('Erro ao excluir pedido no Firebase.', 'error');
+      }
+    }
 
     /**
      * =========================================================================
@@ -1317,14 +1672,23 @@
 
         const radius = Math.round(size * 0.22);
         ctx.beginPath();
-        ctx.roundRect(0, 0, size, size, radius);
+        if (typeof ctx.roundRect === 'function') {
+          ctx.roundRect(0, 0, size, size, radius);
+        } else {
+          const r = Math.min(radius, size / 2, size / 2);
+          ctx.moveTo(r, 0);
+          ctx.arcTo(size, 0, size, size, r);
+          ctx.arcTo(size, size, 0, size, r);
+          ctx.arcTo(0, size, 0, 0, r);
+          ctx.arcTo(0, 0, size, 0, r);
+          ctx.closePath();
+        }
         ctx.fill();
 
         ctx.strokeStyle = 'rgba(255,255,255,0.28)';
         ctx.lineWidth = Math.max(4, Math.round(size * 0.02));
         ctx.stroke();
 
-        // Desenha um ovo estilizado branco centralizado
         ctx.save();
         ctx.translate(size / 2, size * 0.52);
         ctx.fillStyle = '#FFFFFF';
@@ -1451,7 +1815,6 @@
         return;
       }
 
-      // Exibe o botão para que o usuário possa instalar via prompt ou instruções no celular/navegador
       installBtn.classList.remove('hidden');
       installBtn.classList.add('inline-flex');
     }
@@ -1488,9 +1851,11 @@
     }
 
     /**
-     * Fallback caso a imagem da logo falhe ao carregar.
+     * =========================================================================
+     * CACHE LOCAL (FALLBACK E RÁPIDO CARREGAMENTO INICIAL)
+     * =========================================================================
      */
-    function handleLogoError() {
+    window.handleLogoError = function () {
       const logoImg = document.getElementById('headerLogoImg');
       const logoDefault = document.getElementById('headerLogoDefault');
       if (logoImg) {
@@ -1503,12 +1868,9 @@
       if (appConfig && appConfig.appearance) {
         appConfig.appearance.logoDataUrl = '';
       }
-    }
+    };
 
-    /**
-     * Fallback caso a imagem da capa/banner falhe ao carregar.
-     */
-    function handleBannerError() {
+    window.handleBannerError = function () {
       const bannerImg = document.getElementById('heroBannerImg');
       if (bannerImg) {
         bannerImg.classList.add('hidden');
@@ -1517,12 +1879,9 @@
       if (appConfig && appConfig.appearance) {
         appConfig.appearance.bannerDataUrl = '';
       }
-    }
+    };
 
-    /**
-     * Carrega produtos do localStorage com fallback seguro para DEFAULT_PRODUCTS.
-     */
-    function loadProducts() {
+    function loadLocalProducts() {
       try {
         const raw = localStorage.getItem(PRODUCTS_STORAGE_KEY);
         if (!raw) return deepClone(DEFAULT_PRODUCTS);
@@ -1541,32 +1900,21 @@
           emoji: String(item.emoji || '🥚').trim() || '🥚',
           imageDataUrl: typeof item.imageDataUrl === 'string' ? item.imageDataUrl : '',
           available: item.available !== false,
-          featured: Boolean(item.featured)
+          featured: Boolean(item.featured),
+          orderIndex: Number(item.orderIndex || idx + 1)
         }));
-      } catch (err) {
-        console.error('Erro ao carregar produtos:', err);
+      } catch (_) {
         return deepClone(DEFAULT_PRODUCTS);
       }
     }
 
-    /**
-     * Salva produtos no localStorage de forma segura.
-     */
-    function saveProductsToStorage(list) {
+    function saveLocalProducts(list) {
       try {
         localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(list));
-        return true;
-      } catch (err) {
-        console.error('Erro ao salvar produtos no localStorage:', err);
-        showToast('Espaço de armazenamento cheio. Tente comprimir a imagem do produto.', 'error');
-        return false;
-      }
+      } catch (_) {}
     }
 
-    /**
-     * Carrega configuração salva no localStorage ou usa DEFAULT_CONFIG.
-     */
-    function loadConfig() {
+    function loadLocalConfig() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return deepClone(DEFAULT_CONFIG);
@@ -1583,30 +1931,18 @@
             ...(parsed.appearance || {})
           }
         };
-      } catch (err) {
-        console.error('Erro ao carregar configuração:', err);
+      } catch (_) {
         return deepClone(DEFAULT_CONFIG);
       }
     }
 
-    /**
-     * Salva configuração no localStorage.
-     */
-    function saveConfigToStorage(cfg) {
+    function saveLocalConfig(cfg) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
-        return true;
-      } catch (err) {
-        console.error('Erro ao salvar no localStorage:', err);
-        showToast('Atenção: imagem muito grande para o localStorage. Use uma imagem menor.', 'error');
-        return false;
-      }
+      } catch (_) {}
     }
 
-    /**
-     * Carrega carrinho do localStorage.
-     */
-    function loadCart() {
+    function loadLocalCart() {
       try {
         const raw = localStorage.getItem(CART_STORAGE_KEY);
         if (!raw) return [];
@@ -1617,18 +1953,12 @@
       }
     }
 
-    /**
-     * Salva carrinho no localStorage.
-     */
     function saveCartToStorage() {
       try {
         localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
       } catch (_) {}
     }
 
-    /**
-     * Formata valor numérico para moeda BRL (R$ 0,00).
-     */
     function formatBRL(value) {
       return Number(value || 0).toLocaleString('pt-BR', {
         style: 'currency',
@@ -1636,9 +1966,6 @@
       });
     }
 
-    /**
-     * Exibe notificação toast na tela (substitui alert()).
-     */
     function showToast(message, type = 'success') {
       const container = document.getElementById('toastContainer');
       if (!container) return;
@@ -1660,7 +1987,7 @@
         toast.style.opacity = '0';
         toast.style.transform = 'translateY(8px)';
         setTimeout(() => toast.remove(), 250);
-      }, 3000);
+      }, 3200);
     }
 
     /**
@@ -1702,9 +2029,6 @@
       return finalText.slice(0, maxLength);
     }
 
-    /**
-     * Normaliza a chave Pix para o padrão esperado pelo arranjo Pix/EMV.
-     */
     function normalizePixKeyForEmv(rawKey) {
       const key = String(rawKey || '').trim();
       if (!key) return '';
@@ -1857,7 +2181,6 @@
       const heroHoursText = document.getElementById('heroHoursText');
       if (heroHoursText) heroHoursText.textContent = appConfig.hours || 'Seg a Sáb • 07h às 19h';
 
-      // Logo customizada
       const logoImg = document.getElementById('headerLogoImg');
       const logoDefault = document.getElementById('headerLogoDefault');
       if (appConfig.appearance && appConfig.appearance.logoDataUrl) {
@@ -1874,7 +2197,6 @@
         if (logoDefault) logoDefault.classList.remove('hidden');
       }
 
-      // Capa / Banner customizado
       const bannerImg = document.getElementById('heroBannerImg');
       if (appConfig.appearance && appConfig.appearance.bannerDataUrl) {
         if (bannerImg) {
@@ -2026,7 +2348,7 @@
      * CARRINHO DE COMPRAS E CHECKOUT COM PIX (CARRINHO / ENTREGA)
      * =========================================================================
      */
-    function addToCart(productId) {
+    window.addToCart = function (productId) {
       const product = products.find((p) => p.id === productId);
       if (!product) return;
 
@@ -2049,9 +2371,9 @@
       saveCartToStorage();
       updateCartUI();
       showToast(`${product.name} adicionado ao carrinho!`);
-    }
+    };
 
-    function changeCartQty(productId, delta) {
+    window.changeCartQty = function (productId, delta) {
       const idx = cart.findIndex((item) => item.id === productId);
       if (idx === -1) return;
 
@@ -2062,13 +2384,13 @@
 
       saveCartToStorage();
       updateCartUI();
-    }
+    };
 
-    function removeFromCart(productId) {
+    window.removeFromCart = function (productId) {
       cart = cart.filter((item) => item.id !== productId);
       saveCartToStorage();
       updateCartUI();
-    }
+    };
 
     function clearCart() {
       cart = [];
@@ -2247,13 +2569,13 @@
       updatePixMethodDisplay();
     }
 
-    function openCartDrawer() {
+    window.openCartDrawer = function () {
       const overlay = document.getElementById('cartDrawerOverlay');
       if (!overlay) return;
       overlay.classList.remove('hidden');
       overlay.classList.add('flex');
       updateCartUI();
-    }
+    };
 
     function closeCartDrawer() {
       const overlay = document.getElementById('cartDrawerOverlay');
@@ -2284,7 +2606,7 @@
       }
     }
 
-    function finishOrderOnWhatsapp() {
+    async function finishOrderOnWhatsapp() {
       if (cart.length === 0) {
         showToast('Seu carrinho está vazio.', 'error');
         return;
@@ -2318,6 +2640,16 @@
         ? 'PIX PELO CARRINHO (QR Code gerado no pedido)'
         : 'PIX NA ENTREGA (pagamento no recebimento)';
 
+      // Grava o pedido em tempo real no Firebase Firestore
+      await saveOrderToFirebase({
+        customerName,
+        customerAddress,
+        items: deepClone(cart),
+        total: Number(subtotal.toFixed(2)),
+        paymentMethod: method,
+        paymentLabel
+      });
+
       const itemsLines = cart.map((item) =>
         `• ${item.qty}x ${item.name} (${formatBRL(item.price * item.qty)})`
       ).join('\n');
@@ -2338,11 +2670,12 @@
 
       const whatsappUrl = `https://wa.me/${phoneWithCountry}?text=${encodeURIComponent(message)}`;
       window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+      showToast('Pedido registrado no sistema e redirecionado ao WhatsApp!');
     }
 
     /**
      * =========================================================================
-     * PAINEL ADMINISTRATIVO (ADM) — PAGAMENTO PIX, PRODUTOS, EMPRESA, LOGO/CAPA
+     * PAINEL ADMINISTRATIVO (ADM) — PAGAMENTO PIX, PRODUTOS, PEDIDOS, EMPRESA
      * =========================================================================
      */
     function openAdminModal() {
@@ -2380,6 +2713,7 @@
       updateAdminAppearancePreviews();
       resetProductEditorForm();
       renderAdminProductsList();
+      renderAdminOrdersList();
       renderAdminExampleQr();
     }
 
@@ -2387,13 +2721,14 @@
       document.querySelectorAll('.admin-tab-btn').forEach((btn) => {
         const active = btn.dataset.adminTab === tabName;
         btn.className = active
-          ? 'admin-tab-btn px-4 py-2.5 rounded-t-2xl text-xs sm:text-sm font-extrabold bg-white text-orange-600 border-t border-x border-stone-200 cursor-pointer'
-          : 'admin-tab-btn px-4 py-2.5 rounded-t-2xl text-xs sm:text-sm font-bold text-stone-600 hover:text-orange-600 cursor-pointer';
+          ? 'admin-tab-btn px-3.5 sm:px-4 py-2.5 rounded-t-2xl text-xs sm:text-sm font-extrabold bg-white text-orange-600 border-t border-x border-stone-200 cursor-pointer'
+          : 'admin-tab-btn px-3.5 sm:px-4 py-2.5 rounded-t-2xl text-xs sm:text-sm font-bold text-stone-600 hover:text-orange-600 cursor-pointer';
       });
 
       const panels = {
         pagamento: 'adminTabPagamento',
         produtos: 'adminTabProdutos',
+        pedidos: 'adminTabPedidos',
         empresa: 'adminTabEmpresa',
         aparencia: 'adminTabAparencia'
       };
@@ -2407,6 +2742,8 @@
         renderAdminExampleQr();
       } else if (tabName === 'produtos') {
         renderAdminProductsList();
+      } else if (tabName === 'pedidos') {
+        renderAdminOrdersList();
       } else if (tabName === 'aparencia') {
         updateAdminAppearancePreviews();
       }
@@ -2457,7 +2794,7 @@
           logoPreview.src = appConfig.appearance.logoDataUrl;
           logoPreview.classList.remove('hidden');
         }
-        if (logoEmpty) logoEmpty.textContent = 'Logo local carregada e ativa.';
+        if (logoEmpty) logoEmpty.textContent = 'Logo local carregada e sincronizada.';
       } else {
         if (logoPreview) {
           logoPreview.classList.add('hidden');
@@ -2473,7 +2810,7 @@
           bannerPreview.src = appConfig.appearance.bannerDataUrl;
           bannerPreview.classList.remove('hidden');
         }
-        if (bannerEmpty) bannerEmpty.textContent = 'Capa local carregada e ativa.';
+        if (bannerEmpty) bannerEmpty.textContent = 'Capa local carregada e sincronizada.';
       } else {
         if (bannerPreview) {
           bannerPreview.classList.add('hidden');
@@ -2481,6 +2818,105 @@
         }
         if (bannerEmpty) bannerEmpty.textContent = 'Nenhuma capa enviada (usando gradiente laranja).';
       }
+    }
+
+    /**
+     * =========================================================================
+     * ABA PEDIDOS RECEBIDOS NO PAINEL ADM
+     * =========================================================================
+     */
+    window.changeOrderStatusAdmin = function (orderId, status) {
+      updateOrderStatusInFirebase(orderId, status);
+    };
+
+    window.removeOrderAdmin = function (orderId) {
+      deleteOrderInFirebase(orderId);
+    };
+
+    function renderAdminOrdersList() {
+      const container = document.getElementById('admOrdersListContainer');
+      const totalLabel = document.getElementById('admOrdersTotalCount');
+      if (!container) return;
+
+      if (totalLabel) totalLabel.textContent = String(orders.length);
+
+      if (orders.length === 0) {
+        container.innerHTML = `
+          <div class="bg-stone-50 border border-stone-200 rounded-2xl p-8 text-center space-y-1.5">
+            <p class="text-2xl">📋</p>
+            <h4 class="text-sm font-extrabold text-stone-900">Nenhum pedido registrado ainda</h4>
+            <p class="text-xs text-stone-500">Quando um cliente finalizar um pedido pelo carrinho, ele aparecerá aqui em tempo real.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = orders.map((order) => {
+        const dateLabel = order.createdAtIso
+          ? new Date(order.createdAtIso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
+          : 'Agora';
+        const status = order.status || 'Novo Pedido';
+        const statusBadgeClass = status === 'Entregue'
+          ? 'bg-emerald-100 text-emerald-800'
+          : status === 'Saiu para Entrega'
+            ? 'bg-amber-100 text-amber-800'
+            : 'bg-orange-100 text-orange-800';
+
+        const itemsHtml = Array.isArray(order.items)
+          ? order.items.map((it) => `<li>• ${it.qty}x ${escapeHtml(it.name)} (${formatBRL(Number(it.price || 0) * Number(it.qty || 0))})</li>`).join('')
+          : '';
+
+        return `
+          <div class="bg-white border border-stone-200 rounded-2xl p-4 sm:p-5 space-y-3">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-sm font-extrabold text-stone-900">${escapeHtml(order.customerName || 'Cliente')}</span>
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${statusBadgeClass}">${escapeHtml(status)}</span>
+                  <span class="text-[11px] text-stone-400">${escapeHtml(dateLabel)}</span>
+                </div>
+                <p class="text-xs text-stone-600 mt-0.5">📍 ${escapeHtml(order.customerAddress || '-')}</p>
+              </div>
+
+              <div class="text-right">
+                <span class="block text-base font-black text-orange-600">${formatBRL(order.total)}</span>
+                <span class="text-[11px] font-semibold text-stone-500">${escapeHtml(order.paymentMethod === 'PIX_CARRINHO' ? 'Pix pelo Carrinho' : 'Pix na Entrega')}</span>
+              </div>
+            </div>
+
+            <ul class="text-xs text-stone-700 bg-stone-50 border border-stone-100 rounded-xl p-3 space-y-1">
+              ${itemsHtml}
+            </ul>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onclick="changeOrderStatusAdmin('${escapeHtml(order.id)}', 'Saiu para Entrega')"
+                  class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold cursor-pointer"
+                >
+                  🚚 Saiu para Entrega
+                </button>
+                <button
+                  type="button"
+                  onclick="changeOrderStatusAdmin('${escapeHtml(order.id)}', 'Entregue')"
+                  class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold cursor-pointer"
+                >
+                  ✅ Marcar Entregue
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onclick="removeOrderAdmin('${escapeHtml(order.id)}')"
+                class="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-xs font-bold cursor-pointer"
+              >
+                Excluir
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
     /**
@@ -2530,7 +2966,7 @@
       updateAdminProductEditorPreview();
     }
 
-    function editProductInAdmin(productId) {
+    window.editProductInAdmin = function (productId) {
       const product = products.find((p) => p.id === productId);
       if (!product) return;
 
@@ -2554,9 +2990,9 @@
 
       document.getElementById('admProductEditorCard')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       showToast(`Editando "${product.name}".`);
-    }
+    };
 
-    function saveProductFromEditor() {
+    async function saveProductFromEditor() {
       const existingId = (document.getElementById('admProdId')?.value || '').trim();
       const name = (document.getElementById('admProdName')?.value || '').trim();
       const category = (document.getElementById('admProdCategory')?.value || '').trim() || 'Brancos';
@@ -2580,6 +3016,7 @@
         return;
       }
 
+      const existingProd = products.find((p) => p.id === existingId);
       const productData = {
         id: existingId || `prod-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         name,
@@ -2591,7 +3028,8 @@
         emoji,
         imageDataUrl: adminDraftProductImage || '',
         available,
-        featured
+        featured,
+        orderIndex: existingProd ? Number(existingProd.orderIndex || 1) : products.length + 1
       };
 
       const idx = products.findIndex((p) => p.id === existingId);
@@ -2602,59 +3040,59 @@
           : cItem
         );
         saveCartToStorage();
-        showToast(`Produto "${productData.name}" atualizado!`);
       } else {
         products.unshift(productData);
-        showToast(`Produto "${productData.name}" adicionado ao catálogo!`);
       }
 
-      saveProductsToStorage(products);
+      await persistProductToCloudAndLocal(productData);
       renderCategoryFilters();
       renderProducts();
       renderAdminProductsList();
       updateCartUI();
       resetProductEditorForm();
+      showToast(`Produto "${productData.name}" salvo com sucesso!`);
     }
 
-    function duplicateProductInAdmin(productId) {
+    window.duplicateProductInAdmin = async function (productId) {
       const original = products.find((p) => p.id === productId);
       if (!original) return;
 
       const copy = {
         ...deepClone(original),
         id: `prod-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        name: `${original.name} (Cópia)`
+        name: `${original.name} (Cópia)`,
+        orderIndex: products.length + 1
       };
 
       products.unshift(copy);
-      saveProductsToStorage(products);
+      await persistProductToCloudAndLocal(copy);
       renderCategoryFilters();
       renderProducts();
       renderAdminProductsList();
       showToast(`Cópia de "${original.name}" criada!`);
-    }
+    };
 
-    function toggleProductAvailabilityInAdmin(productId) {
+    window.toggleProductAvailabilityInAdmin = async function (productId) {
       const prod = products.find((p) => p.id === productId);
       if (!prod) return;
 
       prod.available = !(prod.available !== false);
-      saveProductsToStorage(products);
+      await persistProductToCloudAndLocal(prod);
       renderCategoryFilters();
       renderProducts();
       renderAdminProductsList();
       showToast(`${prod.name}: ${prod.available ? 'Disponível na loja' : 'Oculto / Indisponível'}.`);
-    }
+    };
 
-    function deleteProductInAdmin(productId) {
+    window.deleteProductInAdmin = async function (productId) {
       const prod = products.find((p) => p.id === productId);
       if (!prod) return;
 
       products = products.filter((p) => p.id !== productId);
       cart = cart.filter((c) => c.id !== productId);
 
-      saveProductsToStorage(products);
       saveCartToStorage();
+      await deleteProductFromCloudAndLocal(productId);
       renderCategoryFilters();
       renderProducts();
       renderAdminProductsList();
@@ -2664,11 +3102,28 @@
         resetProductEditorForm();
       }
       showToast(`Produto "${prod.name}" removido.`);
-    }
+    };
 
-    function restoreDefaultCatalog() {
+    async function restoreDefaultCatalog() {
+      const previousIds = products.map((p) => p.id);
       products = deepClone(DEFAULT_PRODUCTS);
-      saveProductsToStorage(products);
+      saveLocalProducts(products);
+
+      if (isFirebaseReady && firestoreDb && currentUser) {
+        try {
+          const batch = writeBatch(firestoreDb);
+          previousIds.forEach((oldId) => {
+            batch.delete(doc(firestoreDb, 'artifacts', appId, 'public', 'data', 'products', oldId));
+          });
+          DEFAULT_PRODUCTS.forEach((prod) => {
+            batch.set(doc(firestoreDb, 'artifacts', appId, 'public', 'data', 'products', prod.id), prod);
+          });
+          await batch.commit();
+        } catch (err) {
+          console.error('Erro ao restaurar catálogo no Firebase:', err);
+        }
+      }
+
       selectedCategory = 'todos';
       resetProductEditorForm();
       renderCategoryFilters();
@@ -2755,9 +3210,6 @@
       }).join('');
     }
 
-    /**
-     * Lê arquivo de imagem local via FileReader (com opção de compressão via canvas).
-     */
     function readLocalImageFile(file, onSuccess, options = {}) {
       if (!file) return;
 
@@ -2787,7 +3239,7 @@
         const img = new Image();
         img.onload = () => {
           try {
-            const maxDim = options.maxDim || 900;
+            const maxDim = options.maxDim || 800;
             let { width, height } = img;
             if (width > maxDim || height > maxDim) {
               if (width >= height) {
@@ -2808,7 +3260,7 @@
               return;
             }
             ctx.drawImage(img, 0, 0, width, height);
-            const compressedUrl = canvas.toDataURL('image/jpeg', 0.82);
+            const compressedUrl = canvas.toDataURL('image/jpeg', 0.78);
             onSuccess(compressedUrl);
           } catch (_) {
             onSuccess(rawDataUrl);
@@ -2823,7 +3275,7 @@
       reader.readAsDataURL(file);
     }
 
-    function saveAdminSettings() {
+    async function saveAdminSettings() {
       const enablePixCart = Boolean(document.getElementById('admEnablePixCart')?.checked);
       const enablePixDelivery = Boolean(document.getElementById('admEnablePixDelivery')?.checked);
 
@@ -2876,31 +3328,27 @@
         }
       };
 
-      if (saveConfigToStorage(appConfig)) {
+      const saved = await persistConfigToCloudAndLocal(appConfig);
+      if (saved) {
         applyConfigToUI();
         renderAdminExampleQr();
-        showToast('Configurações salvas com sucesso!');
+        showToast('Configurações salvas no Firebase com sucesso!');
       }
     }
 
-    function restoreDefaultSettings() {
+    async function restoreDefaultSettings() {
       appConfig = deepClone(DEFAULT_CONFIG);
-      products = deepClone(DEFAULT_PRODUCTS);
       selectedCategory = 'todos';
       adminDraftProductImage = '';
 
-      saveConfigToStorage(appConfig);
-      saveProductsToStorage(products);
+      await persistConfigToCloudAndLocal(appConfig);
+      await restoreDefaultCatalog();
 
       populateAdminFormFields();
       updateAdminAppearancePreviews();
-      resetProductEditorForm();
-      renderAdminProductsList();
-      renderCategoryFilters();
-      renderProducts();
       applyConfigToUI();
       renderAdminExampleQr();
-      showToast('Configurações e catálogo padrão restaurados!');
+      showToast('Configurações e catálogo padrão restaurados no Firebase!');
     }
 
     /**
@@ -2917,6 +3365,7 @@
       applyConfigToUI();
       setupPwaManifestAndWorker();
       updateInstallAppButtonVisibility();
+      initFirebaseBackend();
 
       window.addEventListener('beforeinstallprompt', (e) => {
         e.preventDefault();
@@ -2937,7 +3386,7 @@
       document.getElementById('installAppBtn')?.addEventListener('click', handleInstallAppClick);
 
       // Eventos do Carrinho
-      document.getElementById('openCartBtn')?.addEventListener('click', openCartDrawer);
+      document.getElementById('openCartBtn')?.addEventListener('click', window.openCartDrawer);
       document.getElementById('closeCartBtn')?.addEventListener('click', closeCartDrawer);
       document.getElementById('cartDrawerOverlay')?.addEventListener('click', (e) => {
         if (e.target.id === 'cartDrawerOverlay') closeCartDrawer();
@@ -3008,12 +3457,10 @@
         if (passInput) passInput.value = '';
       });
 
-      // Abas do Painel ADM
       document.querySelectorAll('.admin-tab-btn').forEach((btn) => {
         btn.addEventListener('click', () => switchAdminTab(btn.dataset.adminTab));
       });
 
-      // Eventos da Aba Produtos no Painel ADM
       document.getElementById('admNewProductBtn')?.addEventListener('click', resetProductEditorForm);
       document.getElementById('admCancelEditProductBtn')?.addEventListener('click', resetProductEditorForm);
       document.getElementById('admSaveProductBtn')?.addEventListener('click', saveProductFromEditor);
@@ -3027,7 +3474,7 @@
           adminDraftProductImage = dataUrl;
           updateAdminProductEditorPreview();
           showToast('Imagem do produto carregada na prévia!');
-        }, { compress, maxDim: 720 });
+        }, { compress, maxDim: 680 });
       });
 
       document.getElementById('admRemoveProdImageBtn')?.addEventListener('click', () => {
@@ -3038,56 +3485,53 @@
         showToast('Imagem do produto removida.');
       });
 
-      // Atualização ao vivo da prévia do QR Code no ADM
       ['admPixKey', 'admPixMerchantName', 'admPixMerchantCity', 'admPixTxId'].forEach((id) => {
         document.getElementById(id)?.addEventListener('input', renderAdminExampleQr);
       });
       document.getElementById('refreshAdminQrBtn')?.addEventListener('click', renderAdminExampleQr);
 
-      // Upload local de Logo e Capa (FileReader -> Data URL)
       document.getElementById('admLogoFileInput')?.addEventListener('change', (e) => {
         const file = e.target.files?.[0];
-        readLocalImageFile(file, (dataUrl) => {
+        readLocalImageFile(file, async (dataUrl) => {
           appConfig.appearance.logoDataUrl = dataUrl;
           updateAdminAppearancePreviews();
           applyConfigToUI();
-          saveConfigToStorage(appConfig);
-          showToast('Logo atualizada com sucesso!');
-        }, { compress: true, maxDim: 512 });
+          await persistConfigToCloudAndLocal(appConfig);
+          showToast('Logo atualizada e salva no Firebase!');
+        }, { compress: true, maxDim: 480 });
       });
 
-      document.getElementById('removeLogoBtn')?.addEventListener('click', () => {
+      document.getElementById('removeLogoBtn')?.addEventListener('click', async () => {
         appConfig.appearance.logoDataUrl = '';
         const inputEl = document.getElementById('admLogoFileInput');
         if (inputEl) inputEl.value = '';
         updateAdminAppearancePreviews();
         applyConfigToUI();
-        saveConfigToStorage(appConfig);
+        await persistConfigToCloudAndLocal(appConfig);
         showToast('Logo removida. Ícone padrão restaurado.');
       });
 
       document.getElementById('admBannerFileInput')?.addEventListener('change', (e) => {
         const file = e.target.files?.[0];
-        readLocalImageFile(file, (dataUrl) => {
+        readLocalImageFile(file, async (dataUrl) => {
           appConfig.appearance.bannerDataUrl = dataUrl;
           updateAdminAppearancePreviews();
           applyConfigToUI();
-          saveConfigToStorage(appConfig);
-          showToast('Capa do site atualizada com sucesso!');
-        }, { compress: true, maxDim: 1200 });
+          await persistConfigToCloudAndLocal(appConfig);
+          showToast('Capa do site atualizada e salva no Firebase!');
+        }, { compress: true, maxDim: 1100 });
       });
 
-      document.getElementById('removeBannerBtn')?.addEventListener('click', () => {
+      document.getElementById('removeBannerBtn')?.addEventListener('click', async () => {
         appConfig.appearance.bannerDataUrl = '';
         const inputEl = document.getElementById('admBannerFileInput');
         if (inputEl) inputEl.value = '';
         updateAdminAppearancePreviews();
         applyConfigToUI();
-        saveConfigToStorage(appConfig);
+        await persistConfigToCloudAndLocal(appConfig);
         showToast('Capa removida.');
       });
 
-      // Salvar e Restaurar no Painel ADM
       document.getElementById('saveAdminSettingsBtn')?.addEventListener('click', saveAdminSettings);
       document.getElementById('restoreDefaultBtn')?.addEventListener('click', restoreDefaultSettings);
     });
