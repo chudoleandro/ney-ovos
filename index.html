@@ -119,7 +119,7 @@
     };
   </script>
 
-  <!-- Toast / Caixa de Notificação (sem uso de alert/confirm) -->
+  <!-- Toast / Caixa de Notificação -->
   <div id="toastContainer" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
 
   <!-- ==================== CABEÇALHO SUPERIOR ==================== -->
@@ -178,6 +178,23 @@
       </div>
     </div>
   </header>
+
+  <!-- Banner de Alerta de Conexão Firebase na Página Principal -->
+  <div id="storeFirebaseAlert" class="hidden max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-4">
+    <div class="rounded-2xl border border-red-300 bg-red-50 px-4 py-3 text-xs text-red-900 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div>
+        <span class="font-extrabold">⚠️ Conexão com o Firestore pendente:</span>
+        <span id="storeFirebaseAlertText" class="font-mono ml-1 break-all"></span>
+      </div>
+      <button
+        id="retryFirebaseConnectBtn"
+        type="button"
+        class="px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold shrink-0 cursor-pointer"
+      >
+        Testar Conexão
+      </button>
+    </div>
+  </div>
 
   <!-- ==================== CONTEÚDO PRINCIPAL ==================== -->
   <main id="topo" class="flex-1">
@@ -546,7 +563,7 @@
           </div>
           <div>
             <h2 class="text-base sm:text-xl font-black tracking-tight">Painel Administrativo — NEY OVOS</h2>
-            <p class="text-xs text-orange-100">Banco de Dados Firebase sob demanda • Pagamentos, Produtos, Pedidos, Empresa e Capa</p>
+            <p class="text-xs text-orange-100">Banco de Dados Firebase • Pagamentos, Produtos, Pedidos, Empresa e Capa</p>
           </div>
         </div>
         <button
@@ -1241,7 +1258,7 @@
     </div>
   </div>
 
-  <!-- ==================== JAVASCRIPT COMPLETO + FIREBASE SOB DEMANDA ==================== -->
+  <!-- ==================== JAVASCRIPT COMPLETO + FIREBASE EM TEMPO REAL ==================== -->
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
     import {
@@ -1255,6 +1272,7 @@
       doc,
       setDoc,
       getDoc,
+      getDocs,
       deleteDoc,
       collection,
       onSnapshot,
@@ -1284,7 +1302,7 @@
 
     /**
      * =========================================================================
-     * ESQUEMA DINÂMICO DE COLEÇÕES E DOCUMENTOS DO BANCO (CRIADOS SOB DEMANDA)
+     * ESQUEMA DE COLEÇÕES E DOCUMENTOS DO BANCO
      * =========================================================================
      */
     const DB_SCHEMA = {
@@ -1458,6 +1476,7 @@
     let currentUser = null;
     let isFirebaseReady = false;
     let authReadyPromise = null;
+    let seedingProductsInProgress = false;
 
     const activeListeners = {
       settings: false,
@@ -1467,7 +1486,7 @@
 
     /**
      * =========================================================================
-     * INICIALIZAÇÃO DO FIREBASE (AUTH + CRIAÇÃO SOB DEMANDA NO FIRESTORE)
+     * INICIALIZAÇÃO DO FIREBASE (AUTH + CRIAÇÃO INICIAL + LISTENERS ATIVOS)
      * =========================================================================
      */
     function setCloudSyncStatus(status, label) {
@@ -1479,7 +1498,10 @@
 
       if (status === 'online') {
         badge.className = 'hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200';
-        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>${escapeHtml(label || 'Nuvem Ativa')}</span>`;
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>${escapeHtml(label || 'Firebase Conectado')}</span>`;
+      } else if (status === 'error') {
+        badge.className = 'hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-800 border border-red-200';
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-red-500"></span><span>${escapeHtml(label || 'Erro Firebase')}</span>`;
       } else if (status === 'offline') {
         badge.className = 'hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-stone-100 text-stone-600 border border-stone-200';
         badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-stone-400"></span><span>${escapeHtml(label || 'Modo Local')}</span>`;
@@ -1492,16 +1514,30 @@
     function showFirebaseDiagnostic(errMessage = '') {
       const box = document.getElementById('admFirebaseDiagnosticBox');
       const text = document.getElementById('admFirebaseDiagnosticText');
-      if (!box || !text) return;
+      const storeBox = document.getElementById('storeFirebaseAlert');
+      const storeText = document.getElementById('storeFirebaseAlertText');
 
       if (!errMessage) {
-        box.classList.add('hidden');
-        text.textContent = '';
+        if (box) box.classList.add('hidden');
+        if (text) text.textContent = '';
+        if (storeBox) storeBox.classList.add('hidden');
+        if (storeText) storeText.textContent = '';
         return;
       }
 
-      box.classList.remove('hidden');
-      text.textContent = `${errMessage} — Verifique no Firebase Console se o Cloud Firestore foi criado (em "Criar banco de dados") e se as Regras permitem leitura/escrita.`;
+      const fullMsg = `${errMessage} — Confira no Firebase Console (neyovos-abd7d) se o Firestore Database foi criado, se o Login Anônimo está ativo e se as Regras permitem leitura/escrita.`;
+
+      if (box && text) {
+        box.classList.remove('hidden');
+        text.textContent = fullMsg;
+      }
+
+      if (storeBox && storeText) {
+        storeBox.classList.remove('hidden');
+        storeText.textContent = fullMsg;
+      }
+
+      setCloudSyncStatus('error', 'Erro Firebase');
     }
 
     function getPublicCollectionRef(collectionName) {
@@ -1570,25 +1606,45 @@
           const snap = await getDoc(settingsRef);
           if (!snap.exists()) {
             await setDoc(settingsRef, {
-              ...deepClone(DEFAULT_CONFIG),
+              ...deepClone(appConfig || DEFAULT_CONFIG),
               provisionedAtIso: new Date().toISOString()
             });
             await recordSystemLog('settings', 'auto_create_settings', { docId: schema.defaultDocId });
           }
+          showFirebaseDiagnostic('');
+          setCloudSyncStatus('online', 'Firebase Conectado');
           return true;
         }
 
         if (collectionKey === 'products') {
-          const batch = writeBatch(firestoreDb);
-          DEFAULT_PRODUCTS.forEach((prod) => {
-            const ref = getPublicDocRef(schema.collection, prod.id);
-            batch.set(ref, {
-              ...prod,
-              provisionedAtIso: new Date().toISOString()
+          if (seedingProductsInProgress) return true;
+          seedingProductsInProgress = true;
+          try {
+            const existingSnap = await getDocs(getProductsCollectionRef());
+            let hasRealProduct = false;
+            existingSnap.forEach((d) => {
+              if (!d.data()?._isSchemaMeta) hasRealProduct = true;
             });
-          });
-          await batch.commit();
-          await recordSystemLog('products', 'auto_seed_products', { count: DEFAULT_PRODUCTS.length });
+
+            if (!hasRealProduct) {
+              const sourceList = (Array.isArray(products) && products.length > 0) ? products : DEFAULT_PRODUCTS;
+              const batch = writeBatch(firestoreDb);
+              sourceList.forEach((prod, idx) => {
+                const ref = getPublicDocRef(schema.collection, prod.id);
+                batch.set(ref, {
+                  ...prod,
+                  orderIndex: Number(prod.orderIndex || idx + 1),
+                  provisionedAtIso: new Date().toISOString()
+                });
+              });
+              await batch.commit();
+              await recordSystemLog('products', 'auto_seed_products', { count: sourceList.length });
+            }
+          } finally {
+            seedingProductsInProgress = false;
+          }
+          showFirebaseDiagnostic('');
+          setCloudSyncStatus('online', 'Firebase Conectado');
           return true;
         }
 
@@ -1608,7 +1664,7 @@
           return true;
         }
       } catch (err) {
-        console.warn(`Falha ao provisionar coleção "${collectionKey}" sob demanda:`, err);
+        console.warn(`Falha ao provisionar coleção "${collectionKey}":`, err);
         showFirebaseDiagnostic(err?.message || String(err));
       }
       return false;
@@ -1621,6 +1677,9 @@
       onSnapshot(
         getSettingsDocRef(),
         async (snap) => {
+          showFirebaseDiagnostic('');
+          setCloudSyncStatus('online', 'Firebase Conectado');
+
           if (!snap.exists()) {
             await ensureCollectionProvisioned('settings');
             return;
@@ -1660,10 +1719,8 @@
       onSnapshot(
         getProductsCollectionRef(),
         async (snapshot) => {
-          if (snapshot.empty) {
-            await ensureCollectionProvisioned('products');
-            return;
-          }
+          showFirebaseDiagnostic('');
+          setCloudSyncStatus('online', 'Firebase Conectado');
 
           const list = [];
           snapshot.forEach((docSnap) => {
@@ -1684,6 +1741,11 @@
               orderIndex: Number(item.orderIndex || 999)
             });
           });
+
+          if (list.length === 0) {
+            await ensureCollectionProvisioned('products');
+            return;
+          }
 
           list.sort((a, b) => (a.orderIndex - b.orderIndex) || a.name.localeCompare(b.name));
           products = list;
@@ -1728,16 +1790,34 @@
             renderAdminOrdersList();
           }
         },
-        (err) => console.warn('Erro listener orders:', err)
+        (err) => {
+          console.warn('Erro listener orders:', err);
+          showFirebaseDiagnostic(err?.message || String(err));
+        }
       );
     }
 
-    function initFirebaseBackend() {
+    function initFirebaseBackend(forceReconnect = false) {
+      if (forceReconnect) {
+        activeListeners.settings = false;
+        activeListeners.products = false;
+        activeListeners.orders = false;
+        authReadyPromise = null;
+      }
+
+      setCloudSyncStatus('syncing', 'Conectando Firebase...');
+
       authReadyPromise = new Promise(async (resolve) => {
         try {
-          firebaseApp = initializeApp(firebaseConfig);
-          firebaseAuth = getAuth(firebaseApp);
-          firestoreDb = getFirestore(firebaseApp);
+          if (!firebaseApp) {
+            firebaseApp = initializeApp(firebaseConfig);
+          }
+          if (!firebaseAuth) {
+            firebaseAuth = getAuth(firebaseApp);
+          }
+          if (!firestoreDb) {
+            firestoreDb = getFirestore(firebaseApp);
+          }
 
           let resolvedOnce = false;
           const finishAuth = (ok) => {
@@ -1754,10 +1834,30 @@
               setCloudSyncStatus('online', 'Firebase Conectado');
               ensureSettingsListener();
               ensureProductsListener();
+              ensureOrdersListener();
+
               await ensureCollectionProvisioned('settings');
+              await ensureCollectionProvisioned('products');
+              await ensureCollectionProvisioned('orders');
+              await ensureCollectionProvisioned('customers');
+              await ensureCollectionProvisioned('systemLogs');
+
               finishAuth(true);
             }
           });
+
+          if (firebaseAuth.currentUser) {
+            currentUser = firebaseAuth.currentUser;
+            isFirebaseReady = true;
+            setCloudSyncStatus('online', 'Firebase Conectado');
+            ensureSettingsListener();
+            ensureProductsListener();
+            ensureOrdersListener();
+            await ensureCollectionProvisioned('settings');
+            await ensureCollectionProvisioned('products');
+            finishAuth(true);
+            return;
+          }
 
           if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
             await signInWithCustomToken(firebaseAuth, __initial_auth_token);
@@ -1765,8 +1865,7 @@
             await signInAnonymously(firebaseAuth);
           }
         } catch (err) {
-          console.warn('Aviso Firebase (operando com cache local):', err);
-          setCloudSyncStatus('offline', 'Offline / Cache Local');
+          console.warn('Erro ao conectar no Firebase:', err);
           showFirebaseDiagnostic(err?.message || String(err));
           resolve(false);
         }
@@ -1786,12 +1885,13 @@
             updatedAtIso: new Date().toISOString()
           });
           showFirebaseDiagnostic('');
+          setCloudSyncStatus('online', 'Firebase Conectado');
           await recordSystemLog('settings', 'save_settings', { storeName: cfg.storeName });
           return true;
         } catch (err) {
           console.error('Erro ao salvar configurações no Firebase:', err);
           showFirebaseDiagnostic(err?.message || String(err));
-          showToast('Falha ao gravar no Firestore. Veja o aviso em vermelho no painel.', 'error');
+          showToast('Falha ao gravar no Firestore. Veja o aviso em vermelho.', 'error');
           return false;
         }
       }
@@ -1812,12 +1912,13 @@
             updatedAtIso: new Date().toISOString()
           });
           showFirebaseDiagnostic('');
+          setCloudSyncStatus('online', 'Firebase Conectado');
           await recordSystemLog('products', 'upsert_product', { productId: productObj.id, name: productObj.name });
           return true;
         } catch (err) {
           console.error('Erro ao salvar produto no Firebase:', err);
           showFirebaseDiagnostic(err?.message || String(err));
-          showToast('Erro ao salvar produto no Firebase. Veja o aviso no painel.', 'error');
+          showToast('Erro ao salvar produto no Firebase. Veja o aviso em vermelho.', 'error');
           return false;
         }
       }
@@ -1900,6 +2001,7 @@
         });
       } catch (err) {
         console.warn('Não foi possível registrar o pedido no Firebase:', err);
+        showFirebaseDiagnostic(err?.message || String(err));
       }
     }
 
@@ -3731,6 +3833,10 @@
       setupPwaManifestAndWorker();
       updateInstallAppButtonVisibility();
       initFirebaseBackend();
+
+      document.getElementById('retryFirebaseConnectBtn')?.addEventListener('click', () => {
+        initFirebaseBackend(true);
+      });
 
       window.addEventListener('beforeinstallprompt', (e) => {
         e.preventDefault();
