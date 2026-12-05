@@ -1078,9 +1078,46 @@
                 />
               </div>
 
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="admHeroBadge" class="block text-xs font-bold text-stone-700 mb-1">
+                    Selo Destaque do Topo (Hero)
+                  </label>
+                  <input
+                    id="admHeroBadge"
+                    type="text"
+                    placeholder="Ex: Produção diária • Seleção rigorosa"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label for="admStoreTagline" class="block text-xs font-bold text-stone-700 mb-1">
+                    Subtítulo do Cabeçalho
+                  </label>
+                  <input
+                    id="admStoreTagline"
+                    type="text"
+                    placeholder="Ex: Frescor, qualidade e entrega rápida"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none text-sm"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label for="admHeroSubtitle" class="block text-xs font-bold text-stone-700 mb-1">
+                  Descrição Principal do Banner (Hero)
+                </label>
+                <textarea
+                  id="admHeroSubtitle"
+                  rows="2"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none text-sm"
+                ></textarea>
+              </div>
+
               <div>
                 <label for="admNotice" class="block text-xs font-bold text-stone-700 mb-1">
-                  Mensagem / Observação da Loja
+                  Mensagem / Observação da Loja (Rodapé)
                 </label>
                 <textarea
                   id="admNotice"
@@ -1271,10 +1308,13 @@
     const DEFAULT_CONFIG = {
       adminPassword: '1234',
       storeName: 'NEY OVOS',
+      storeTagline: 'Frescor, qualidade e entrega rápida',
       whatsapp: '19999999999',
       address: 'Limeira e região - SP',
       hours: 'Seg a Sáb • 07h às 19h',
+      heroBadge: 'Produção diária • Seleção rigorosa',
       heroTitle: 'NEY OVOS: Frescor e qualidade na sua mesa todo dia',
+      heroSubtitle: 'Bandejas de ovos brancos, vermelhos, caipiras, jumbo e codorna com entrega rápida e pagamento facilitado via Pix no carrinho ou na entrega.',
       notice: 'Ovos selecionados com procedência garantida para sua casa, padaria, lanchonete ou comércio.',
       payment: {
         enablePixCart: true,
@@ -2332,14 +2372,23 @@
       const headerStoreName = document.getElementById('headerStoreName');
       if (headerStoreName) headerStoreName.textContent = storeName;
 
+      const headerStoreTagline = document.getElementById('headerStoreTagline');
+      if (headerStoreTagline) headerStoreTagline.textContent = appConfig.storeTagline || DEFAULT_CONFIG.storeTagline;
+
       const footerStoreName = document.getElementById('footerStoreName');
       if (footerStoreName) footerStoreName.textContent = storeName;
 
       const footerCopyrightName = document.getElementById('footerCopyrightName');
       if (footerCopyrightName) footerCopyrightName.textContent = storeName;
 
+      const heroBadgeText = document.getElementById('heroBadgeText');
+      if (heroBadgeText) heroBadgeText.textContent = appConfig.heroBadge || DEFAULT_CONFIG.heroBadge;
+
       const heroTitle = document.getElementById('heroTitle');
       if (heroTitle) heroTitle.textContent = appConfig.heroTitle || DEFAULT_CONFIG.heroTitle;
+
+      const heroSubtitle = document.getElementById('heroSubtitle');
+      if (heroSubtitle) heroSubtitle.textContent = appConfig.heroSubtitle || DEFAULT_CONFIG.heroSubtitle;
 
       const footerStoreNotice = document.getElementById('footerStoreNotice');
       if (footerStoreNotice) footerStoreNotice.textContent = appConfig.notice || DEFAULT_CONFIG.notice;
@@ -2949,10 +2998,13 @@
       document.getElementById('admPixTxId').value = appConfig.payment.txId || 'NEYOVOS';
 
       document.getElementById('admStoreName').value = appConfig.storeName || '';
+      document.getElementById('admStoreTagline').value = appConfig.storeTagline || DEFAULT_CONFIG.storeTagline;
       document.getElementById('admWhatsapp').value = appConfig.whatsapp || '';
       document.getElementById('admAddress').value = appConfig.address || '';
       document.getElementById('admHours').value = appConfig.hours || '';
+      document.getElementById('admHeroBadge').value = appConfig.heroBadge || DEFAULT_CONFIG.heroBadge;
       document.getElementById('admHeroTitle').value = appConfig.heroTitle || '';
+      document.getElementById('admHeroSubtitle').value = appConfig.heroSubtitle || DEFAULT_CONFIG.heroSubtitle;
       document.getElementById('admNotice').value = appConfig.notice || '';
       document.getElementById('admPasswordConfig').value = appConfig.adminPassword || '1234';
     }
@@ -3490,20 +3542,26 @@
       }
 
       const storeName = (document.getElementById('admStoreName')?.value || '').trim() || 'NEY OVOS';
+      const storeTagline = (document.getElementById('admStoreTagline')?.value || '').trim() || DEFAULT_CONFIG.storeTagline;
       const whatsapp = (document.getElementById('admWhatsapp')?.value || '').trim() || '19999999999';
       const address = (document.getElementById('admAddress')?.value || '').trim() || 'Limeira e região - SP';
       const hours = (document.getElementById('admHours')?.value || '').trim() || 'Seg a Sáb • 07h às 19h';
+      const heroBadge = (document.getElementById('admHeroBadge')?.value || '').trim() || DEFAULT_CONFIG.heroBadge;
       const heroTitle = (document.getElementById('admHeroTitle')?.value || '').trim() || DEFAULT_CONFIG.heroTitle;
+      const heroSubtitle = (document.getElementById('admHeroSubtitle')?.value || '').trim() || DEFAULT_CONFIG.heroSubtitle;
       const notice = (document.getElementById('admNotice')?.value || '').trim() || DEFAULT_CONFIG.notice;
       const adminPassword = (document.getElementById('admPasswordConfig')?.value || '').trim() || '1234';
 
       appConfig = {
         ...appConfig,
         storeName,
+        storeTagline,
         whatsapp,
         address,
         hours,
+        heroBadge,
         heroTitle,
+        heroSubtitle,
         notice,
         adminPassword,
         payment: {
@@ -3524,7 +3582,7 @@
       if (saved) {
         applyConfigToUI();
         renderAdminExampleQr();
-        showToast('Configurações salvas no Firebase com sucesso!');
+        showToast('Tudo salvo no Firebase e exibido na página!');
       }
     }
 
