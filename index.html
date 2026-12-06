@@ -150,6 +150,24 @@
         </div>
       </div>
 
+      <!-- Navegação Rápida (Varejo / Vendas Empresas) -->
+      <nav class="hidden md:flex items-center gap-1.5 bg-orange-50/90 p-1 rounded-2xl border border-orange-200/80">
+        <button
+          type="button"
+          data-store-mode="varejo"
+          class="store-mode-btn px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-orange-600 text-white shadow-xs transition cursor-pointer"
+        >
+          🥚 Catálogo Varejo
+        </button>
+        <button
+          type="button"
+          data-store-mode="empresas"
+          class="store-mode-btn px-3.5 py-1.5 rounded-xl text-xs font-extrabold text-stone-700 hover:text-orange-700 hover:bg-white transition cursor-pointer"
+        >
+          🏢 Vendas Empresas
+        </button>
+      </nav>
+
       <!-- Ações Direitas: Botão Instalar App + Botão Carrinho -->
       <div class="flex items-center gap-2 sm:gap-3 shrink-0">
         <button
@@ -200,7 +218,7 @@
   <main id="topo" class="flex-1">
 
     <!-- HERO / BANNER PRINCIPAL -->
-    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-8 pb-8">
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-8 pb-6">
       <div class="relative rounded-3xl overflow-hidden bg-gradient-to-br from-orange-700 via-orange-600 to-amber-500 text-white shadow-xl shadow-orange-600/20 border border-orange-400/40">
 
         <!-- Imagem de Capa carregada pelo ADM (opcional) -->
@@ -231,12 +249,21 @@
             <div class="flex flex-wrap items-center gap-3 pt-2">
               <a
                 href="#catalogo"
+                onclick="setStoreMode('varejo')"
                 class="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-white text-orange-600 hover:bg-orange-50 font-extrabold text-sm sm:text-base shadow-lg transition active:scale-95"
               >
                 <span>Ver Catálogo de Ovos</span>
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                 </svg>
+              </a>
+
+              <a
+                href="#vendas-empresas"
+                onclick="setStoreMode('empresas')"
+                class="inline-flex items-center gap-2 px-5 py-3.5 rounded-2xl bg-stone-950/35 hover:bg-stone-950/50 border border-white/35 text-white font-extrabold text-sm sm:text-base transition active:scale-95"
+              >
+                <span>🏢 Vendas Empresas (Caixa Fechada)</span>
               </a>
 
               <button
@@ -270,8 +297,41 @@
       </div>
     </section>
 
-    <!-- FILTROS E CATÁLOGO DE PRODUTOS -->
-    <section id="catalogo" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+    <!-- SELETOR DE ABA PRINCIPAL (VAREJO / VENDAS EMPRESAS) -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-4">
+      <div class="bg-white rounded-2xl border border-orange-200/90 p-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 shadow-xs">
+        <div class="grid grid-cols-2 gap-2 flex-1">
+          <button
+            type="button"
+            data-store-mode="varejo"
+            class="store-mode-btn flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-xs sm:text-sm font-extrabold bg-orange-600 text-white shadow-sm transition cursor-pointer"
+          >
+            <span>🥚</span>
+            <span>Catálogo Varejo</span>
+          </button>
+
+          <button
+            type="button"
+            data-store-mode="empresas"
+            class="store-mode-btn flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-xs sm:text-sm font-extrabold text-stone-700 hover:bg-orange-50 transition cursor-pointer"
+          >
+            <span>🏢</span>
+            <span>Vendas Empresas</span>
+            <span id="corporateCountBadge" class="px-2 py-0.5 rounded-full text-[10px] font-black bg-orange-100 text-orange-700">0</span>
+          </button>
+        </div>
+
+        <div class="px-3 py-1.5 text-[11px] sm:text-xs text-stone-600 font-semibold flex items-center justify-between sm:justify-end gap-2">
+          <span class="inline-flex items-center gap-1.5 text-orange-700 font-bold">
+            <span>📦</span>
+            <span>Caixas fechadas para empresas, padarias e comércios</span>
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- FILTROS E CATÁLOGO DE PRODUTOS (VAREJO) -->
+    <section id="catalogo" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
       <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
         <div>
           <span class="text-xs font-extrabold uppercase tracking-wider text-orange-600">Catálogo Completo</span>
@@ -291,6 +351,48 @@
       <div id="productsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
     </section>
 
+    <!-- ABA / SEÇÃO VENDAS EMPRESAS (CAIXA FECHADA) -->
+    <section id="vendas-empresas" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+      <div class="bg-gradient-to-br from-stone-900 via-stone-900 to-orange-950 text-white rounded-3xl p-6 sm:p-8 mb-8 border border-orange-500/30 shadow-lg flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div class="space-y-2 max-w-2xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-500/20 border border-orange-400/40 text-orange-300 text-xs font-extrabold uppercase tracking-wider">
+            <span>🏢</span>
+            <span>Vendas Empresas • Caixa Fechada</span>
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-black tracking-tight text-white">
+            Produtos em Caixa Fechada para Empresas
+          </h2>
+          <p class="text-xs sm:text-sm text-stone-300 leading-relaxed">
+            Condições especiais para padarias, mercados, restaurantes, lanchonetes, hotéis e revendedores. Cadastre ou edite suas caixas fechadas no Painel ADM e adicione direto ao carrinho.
+          </p>
+        </div>
+
+        <div class="bg-white/10 border border-white/15 rounded-2xl p-4 sm:p-5 space-y-2 lg:w-80 shrink-0">
+          <p class="text-xs font-extrabold uppercase tracking-wider text-orange-300">Fornecimento Empresarial</p>
+          <p class="text-xs text-stone-200 leading-relaxed">
+            • Caixas fechadas lacradas e padronizadas<br />
+            • Preço fechado por caixa com rendimento comercial<br />
+            • Pedido direto pelo carrinho e WhatsApp
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+        <div>
+          <span class="text-xs font-extrabold uppercase tracking-wider text-orange-600">Atacado &amp; Corporativo</span>
+          <h3 class="text-xl sm:text-2xl font-black text-stone-900 tracking-tight mt-0.5">
+            Caixas Fechadas Disponíveis
+          </h3>
+        </div>
+
+        <!-- Filtros de Categoria de Caixa Fechada -->
+        <div id="corporateCategoryFilters" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- Grade de Produtos em Caixa Fechada -->
+      <div id="corporateProductsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+    </section>
+
     <!-- COMO PEDIR / DIFERENCIAIS -->
     <section id="como-comprar" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
       <div class="bg-white rounded-3xl border border-orange-200/80 p-6 sm:p-10 shadow-sm">
@@ -306,7 +408,7 @@
             <div class="w-10 h-10 rounded-xl bg-orange-600 text-white font-black flex items-center justify-center mb-4">1</div>
             <h3 class="font-extrabold text-stone-900 text-base mb-1.5">Monte seu carrinho</h3>
             <p class="text-sm text-stone-600 leading-relaxed">
-              Escolha quantas bandejas de 30 ovos ou pacotes de codorna desejar. O subtotal e o total atualizam na hora.
+              Escolha bandejas avulsas ou caixas fechadas para empresas. O subtotal e o total atualizam na hora.
             </p>
           </div>
 
@@ -415,15 +517,15 @@
             </div>
           </div>
 
-          <!-- Dados rápidos do cliente -->
+          <!-- Dados rápidos do cliente / empresa -->
           <div class="space-y-3">
             <h3 class="text-sm font-extrabold text-stone-900 uppercase tracking-wider">Seus Dados para Entrega</h3>
             <div>
-              <label for="customerName" class="block text-xs font-bold text-stone-700 mb-1">Seu Nome *</label>
+              <label for="customerName" class="block text-xs font-bold text-stone-700 mb-1">Seu Nome ou Nome da Empresa *</label>
               <input
                 id="customerName"
                 type="text"
-                placeholder="Ex: Maria Silva"
+                placeholder="Ex: Maria Silva ou Padaria Central"
                 class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none text-sm"
               />
             </div>
@@ -563,7 +665,7 @@
           </div>
           <div>
             <h2 class="text-base sm:text-xl font-black tracking-tight">Painel Administrativo — NEY OVOS</h2>
-            <p class="text-xs text-orange-100">Banco de Dados Firebase • Pagamentos, Produtos, Pedidos, Empresa e Capa</p>
+            <p class="text-xs text-orange-100">Banco de Dados Firebase • Pagamentos, Produtos, Vendas Empresas, Pedidos e Capa</p>
           </div>
         </div>
         <button
@@ -650,6 +752,13 @@
             </button>
             <button
               type="button"
+              data-admin-tab="empresas"
+              class="admin-tab-btn px-3.5 sm:px-4 py-2.5 rounded-t-2xl text-xs sm:text-sm font-bold text-stone-600 hover:text-orange-600 cursor-pointer"
+            >
+              🏢 Vendas Empresas (<span id="admTabCorpBadge">0</span>)
+            </button>
+            <button
+              type="button"
               data-admin-tab="pedidos"
               class="admin-tab-btn px-3.5 sm:px-4 py-2.5 rounded-t-2xl text-xs sm:text-sm font-bold text-stone-600 hover:text-orange-600 cursor-pointer"
             >
@@ -660,7 +769,7 @@
               data-admin-tab="empresa"
               class="admin-tab-btn px-3.5 sm:px-4 py-2.5 rounded-t-2xl text-xs sm:text-sm font-bold text-stone-600 hover:text-orange-600 cursor-pointer"
             >
-              🏢 Empresa
+              ⚙️ Empresa
             </button>
             <button
               type="button"
@@ -818,11 +927,11 @@
             </div>
           </div>
 
-          <!-- ==================== ABA 2: PRODUTOS (CATÁLOGO COMPLETO) ==================== -->
+          <!-- ==================== ABA 2: PRODUTOS (CATÁLOGO VAREJO) ==================== -->
           <div id="adminTabProdutos" class="admin-tab-panel hidden space-y-6">
             <div class="bg-orange-50/70 border border-orange-200 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h3 class="text-base sm:text-lg font-black text-stone-900">Gerenciamento Completo de Produtos</h3>
+                <h3 class="text-base sm:text-lg font-black text-stone-900">Gerenciamento Completo de Produtos (Varejo)</h3>
                 <p class="text-xs sm:text-sm text-stone-600">
                   Crie novos itens, edite preços, embalagens, estoque, promoções e troque imagens via upload local sincronizado no Firebase.
                 </p>
@@ -1019,7 +1128,209 @@
             </div>
           </div>
 
-          <!-- ==================== ABA 3: PEDIDOS RECEBIDOS (FIREBASE) ==================== -->
+          <!-- ==================== ABA 3: VENDAS EMPRESAS (CAIXA FECHADA) ==================== -->
+          <div id="adminTabEmpresas" class="admin-tab-panel hidden space-y-6">
+            <div class="bg-orange-50/70 border border-orange-200 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h3 class="text-base sm:text-lg font-black text-stone-900">Cadastro de Produtos em Caixa Fechada (Vendas Empresas)</h3>
+                <p class="text-xs sm:text-sm text-stone-600">
+                  Cadastre caixas fechadas com quantidade de unidades/bandejas por caixa, preço da caixa e condições comerciais para empresas.
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  id="admNewCorpBtn"
+                  type="button"
+                  class="px-4 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-extrabold shadow-sm transition cursor-pointer"
+                >
+                  + Nova Caixa Fechada
+                </button>
+                <button
+                  id="admRestoreCorpBtn"
+                  type="button"
+                  class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-stone-100 text-stone-700 border border-stone-300 text-xs font-bold transition cursor-pointer"
+                >
+                  Restaurar Caixas Padrão
+                </button>
+              </div>
+            </div>
+
+            <!-- Formulário de Cadastro / Edição de Caixa Fechada -->
+            <div id="admCorpEditorCard" class="bg-white border-2 border-orange-200 rounded-2xl p-4 sm:p-6 space-y-5 shadow-xs">
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-stone-100">
+                <div>
+                  <span id="admCorpFormModeBadge" class="inline-block px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-700 text-[11px] font-extrabold uppercase tracking-wider mb-1">
+                    Nova Caixa Fechada
+                  </span>
+                  <h4 id="admCorpFormTitle" class="text-base sm:text-lg font-black text-stone-900">
+                    Cadastrar Produto em Caixa Fechada
+                  </h4>
+                </div>
+                <button
+                  id="admCancelEditCorpBtn"
+                  type="button"
+                  class="px-3 py-1.5 rounded-xl text-xs font-bold text-stone-600 hover:bg-stone-100 border border-stone-200 transition cursor-pointer"
+                >
+                  Limpar / Novo
+                </button>
+              </div>
+
+              <input id="admCorpId" type="hidden" />
+
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- Coluna Esquerda: Foto Local da Caixa Fechada -->
+                <div class="lg:col-span-4 bg-stone-50 border border-stone-200 rounded-2xl p-4 space-y-3">
+                  <div class="relative h-40 rounded-2xl bg-gradient-to-br from-orange-50 via-amber-50 to-orange-100 border border-orange-100 flex items-center justify-center overflow-hidden">
+                    <img id="admCorpImagePreview" src="" alt="Prévia da Caixa Fechada" class="w-full h-full object-cover hidden" />
+                    <span id="admCorpEmojiPreview" class="text-5xl select-none">📦</span>
+                  </div>
+
+                  <label class="flex flex-col items-center justify-center p-3.5 border-2 border-dashed border-orange-300 hover:border-orange-500 bg-white rounded-xl cursor-pointer transition text-center">
+                    <span class="text-xs font-extrabold text-orange-700">📷 Upload de Foto da Caixa</span>
+                    <span class="text-[11px] text-stone-500 mt-0.5">PNG, JPG ou WEBP</span>
+                    <input id="admCorpImageFileInput" type="file" accept="image/*" class="hidden" />
+                  </label>
+
+                  <label class="flex items-center gap-2 text-xs font-semibold text-stone-700 cursor-pointer select-none">
+                    <input id="admCorpCompressImage" type="checkbox" class="accent-orange-600 rounded" checked />
+                    <span>Comprimir imagem automaticamente para salvar no Firebase</span>
+                  </label>
+
+                  <div class="grid grid-cols-2 gap-2 pt-1">
+                    <div>
+                      <label for="admCorpEmoji" class="block text-[11px] font-bold text-stone-600 mb-1">Emoji Fallback</label>
+                      <input
+                        id="admCorpEmoji"
+                        type="text"
+                        maxlength="4"
+                        placeholder="📦"
+                        class="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white text-sm text-center"
+                      />
+                    </div>
+                    <div class="flex items-end">
+                      <button
+                        id="admRemoveCorpImageBtn"
+                        type="button"
+                        class="w-full py-2 px-3 rounded-xl text-xs font-bold text-red-600 hover:bg-red-50 border border-red-200 bg-white transition cursor-pointer"
+                      >
+                        Remover Foto
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Coluna Direita: Campos de Caixa Fechada -->
+                <div class="lg:col-span-8 space-y-4">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label for="admCorpName" class="block text-xs font-bold text-stone-700 mb-1">Nome da Caixa Fechada *</label>
+                      <input
+                        id="admCorpName"
+                        type="text"
+                        placeholder="Ex: Caixa Fechada 360 Ovos Brancos"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none text-sm"
+                      />
+                    </div>
+
+                    <div>
+                      <label for="admCorpCategory" class="block text-xs font-bold text-stone-700 mb-1">Categoria Empresarial *</label>
+                      <input
+                        id="admCorpCategory"
+                        type="text"
+                        list="admCorpCategorySuggestions"
+                        placeholder="Ex: Caixa 360 Ovos, Caixa 180 Ovos, Codorna Caixa"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none text-sm"
+                      />
+                      <datalist id="admCorpCategorySuggestions">
+                        <option value="Caixa 360 Ovos"></option>
+                        <option value="Caixa 180 Ovos"></option>
+                        <option value="Caipira &amp; Vermelho Caixa"></option>
+                        <option value="Codorna Caixa"></option>
+                      </datalist>
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                      <label for="admCorpPrice" class="block text-xs font-bold text-stone-700 mb-1">Preço da Caixa Fechada (R$) *</label>
+                      <input
+                        id="admCorpPrice"
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        placeholder="239.00"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none text-sm font-bold"
+                      />
+                    </div>
+
+                    <div>
+                      <label for="admCorpUnitsPerBox" class="block text-xs font-bold text-stone-700 mb-1">Qtd. por Caixa (Ovos/Band.) *</label>
+                      <input
+                        id="admCorpUnitsPerBox"
+                        type="text"
+                        placeholder="Ex: 360 ovos (12 bandejas de 30)"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none text-sm"
+                      />
+                    </div>
+
+                    <div>
+                      <label for="admCorpBadge" class="block text-xs font-bold text-stone-700 mb-1">Selo / Condição</label>
+                      <input
+                        id="admCorpBadge"
+                        type="text"
+                        placeholder="Ex: Caixa Fechada ou Atacado"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none text-sm"
+                      />
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                    <label class="flex items-center gap-2.5 p-3 rounded-xl bg-stone-50 border border-stone-200 cursor-pointer">
+                      <input id="admCorpAvailable" type="checkbox" class="accent-orange-600 w-4 h-4" checked />
+                      <span class="text-xs font-bold text-stone-800">Disponível para Vendas Empresas</span>
+                    </label>
+
+                    <label class="flex items-center gap-2.5 p-3 rounded-xl bg-orange-50/70 border border-orange-200 cursor-pointer">
+                      <input id="admCorpFeatured" type="checkbox" class="accent-orange-600 w-4 h-4" />
+                      <span class="text-xs font-bold text-orange-900">Destaque Empresarial</span>
+                    </label>
+                  </div>
+
+                  <div>
+                    <label for="admCorpDescription" class="block text-xs font-bold text-stone-700 mb-1">Observações / Indicação Comercial</label>
+                    <textarea
+                      id="admCorpDescription"
+                      rows="3"
+                      placeholder="Ex: Caixa fechada ideal para padarias, confeitarias, restaurantes e mercados..."
+                      class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none text-sm"
+                    ></textarea>
+                  </div>
+
+                  <div class="flex flex-wrap items-center justify-end gap-3 pt-1">
+                    <button
+                      id="admSaveCorpBtn"
+                      type="button"
+                      class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white text-xs sm:text-sm font-extrabold shadow-md shadow-orange-500/20 transition cursor-pointer"
+                    >
+                      Salvar Caixa Fechada no Firebase
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Lista de Caixas Fechadas Cadastradas -->
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <h4 class="text-sm font-extrabold text-stone-900 uppercase tracking-wider">
+                  Caixas Fechadas Cadastradas (<span id="admCorpCountLabel">0</span>)
+                </h4>
+              </div>
+              <div id="admCorpListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </div>
+          </div>
+
+          <!-- ==================== ABA 4: PEDIDOS RECEBIDOS (FIREBASE) ==================== -->
           <div id="adminTabPedidos" class="admin-tab-panel hidden space-y-5">
             <div class="bg-orange-50/70 border border-orange-200 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
@@ -1036,7 +1347,7 @@
             <div id="admOrdersListContainer" class="space-y-3"></div>
           </div>
 
-          <!-- ==================== ABA 4: DADOS DA EMPRESA ==================== -->
+          <!-- ==================== ABA 5: DADOS DA EMPRESA ==================== -->
           <div id="adminTabEmpresa" class="admin-tab-panel hidden space-y-5">
             <div class="bg-white border border-stone-200 rounded-2xl p-4 sm:p-6 space-y-4">
               <h3 class="text-base sm:text-lg font-black text-stone-900">Informações da Empresa e Atendimento</h3>
@@ -1162,7 +1473,7 @@
             </div>
           </div>
 
-          <!-- ==================== ABA 5: UPLOAD DE LOGO E CAPA ==================== -->
+          <!-- ==================== ABA 6: UPLOAD DE LOGO E CAPA ==================== -->
           <div id="adminTabAparencia" class="admin-tab-panel hidden space-y-6">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
 
@@ -1233,30 +1544,21 @@
 
         </div>
 
-        <!-- Rodapé Fixo do Painel ADM com Salvar e Restaurar Padrão -->
-        <div class="px-5 sm:px-7 py-4 bg-stone-50 border-t border-stone-200 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
-          <button
-            id="restoreDefaultBtn"
-            type="button"
-            class="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-stone-300 bg-white hover:bg-stone-100 text-stone-700 text-xs sm:text-sm font-bold transition cursor-pointer"
-          >
-            Restaurar Padrão
-          </button>
-
-          <div class="w-full sm:w-auto flex items-center gap-2.5">
-            <button
-              id="saveAdminSettingsBtn"
-              type="button"
-              class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white text-xs sm:text-sm font-extrabold shadow-md shadow-orange-500/20 transition cursor-pointer"
-            >
-              Salvar no Firebase
-            </button>
-          </div>
-        </div>
+        <<!-- Rodapé Fixo do Painel ADM com Salvar -->
+    <div class="px-5 sm:px-7 py-4 bg-stone-50 border-t border-stone-200 flex flex-col sm:flex-row items-center justify-end gap-3 shrink-0">
+      <div class="w-full sm:w-auto flex items-center gap-2.5">
+        <button
+          id="saveAdminSettingsBtn"
+          type="button"
+          class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white text-xs sm:text-sm font-extrabold shadow-md shadow-orange-500/20 transition cursor-pointer"
+        >
+          Salvar no Firebase
+        </button>
       </div>
-
     </div>
   </div>
+
+</div>
 
   <!-- ==================== JAVASCRIPT COMPLETO + FIREBASE EM TEMPO REAL ==================== -->
   <script type="module">
@@ -1299,6 +1601,7 @@
     const STORAGE_KEY = 'ney_ovos_config_v1';
     const CART_STORAGE_KEY = 'ney_ovos_cart_v1';
     const PRODUCTS_STORAGE_KEY = 'ney_ovos_products_v1';
+    const CORP_PRODUCTS_STORAGE_KEY = 'ney_ovos_corporate_products_v1';
 
     /**
      * =========================================================================
@@ -1313,7 +1616,11 @@
       },
       products: {
         collection: 'products',
-        description: 'Catálogo de ovos, categorias, preços, estoque e imagens'
+        description: 'Catálogo de ovos varejo, categorias, preços, estoque e imagens'
+      },
+      corporateProducts: {
+        collection: 'corporate_products',
+        description: 'Produtos em caixa fechada para Vendas Empresas'
       },
       orders: {
         collection: 'orders',
@@ -1441,6 +1748,69 @@
       }
     ];
 
+    const DEFAULT_CORPORATE_PRODUCTS = [
+      {
+        id: 'caixa-360-brancos',
+        name: 'Caixa Fechada 360 Ovos Brancos',
+        category: 'Caixa 360 Ovos',
+        unitsPerBox: '360 ovos (12 bandejas de 30)',
+        unit: 'Caixa Fechada • 360 un',
+        description: 'Caixa fechada de fábrica com 12 bandejas de 30 ovos brancos selecionados. Ideal para padarias, confeitarias e mercados.',
+        price: 238.00,
+        badge: 'Caixa Fechada',
+        emoji: '📦',
+        imageDataUrl: '',
+        available: true,
+        featured: true,
+        orderIndex: 1
+      },
+      {
+        id: 'caixa-180-brancos',
+        name: 'Caixa Fechada 180 Ovos Brancos',
+        category: 'Caixa 180 Ovos',
+        unitsPerBox: '180 ovos (6 bandejas de 30)',
+        unit: 'Caixa Fechada • 180 un',
+        description: 'Caixa fechada com 6 bandejas de 30 ovos brancos, excelente para restaurantes, lanchonetes e marmitarias.',
+        price: 122.00,
+        badge: 'Atacado',
+        emoji: '📦',
+        imageDataUrl: '',
+        available: true,
+        featured: false,
+        orderIndex: 2
+      },
+      {
+        id: 'caixa-360-vermelhos',
+        name: 'Caixa Fechada 360 Ovos Vermelhos',
+        category: 'Caipira & Vermelho Caixa',
+        unitsPerBox: '360 ovos (12 bandejas de 30)',
+        unit: 'Caixa Fechada • 360 un',
+        description: 'Caixa fechada de ovos vermelhos com excelente estrutura para massas, panificação e revenda.',
+        price: 268.00,
+        badge: 'Caixa Fechada',
+        emoji: '🤎',
+        imageDataUrl: '',
+        available: true,
+        featured: true,
+        orderIndex: 3
+      },
+      {
+        id: 'caixa-600-codorna',
+        name: 'Caixa Fechada 600 Ovos de Codorna',
+        category: 'Codorna Caixa',
+        unitsPerBox: '600 ovos (20 bandejas de 30)',
+        unit: 'Caixa Fechada • 600 un',
+        description: 'Caixa fechada com 20 bandejas de 30 ovos de codorna frescos para bares, porções, buffets e comércios.',
+        price: 198.00,
+        badge: 'Caixa Fechada',
+        emoji: '🐣',
+        imageDataUrl: '',
+        available: true,
+        featured: false,
+        orderIndex: 4
+      }
+    ];
+
     function deepClone(obj) {
       try {
         if (typeof structuredClone === 'function') {
@@ -1461,11 +1831,15 @@
 
     let appConfig = loadLocalConfig();
     let products = loadLocalProducts();
+    let corporateProducts = loadLocalCorporateProducts();
     let orders = [];
     let cart = loadLocalCart();
     let selectedCategory = 'todos';
+    let selectedCorporateCategory = 'todos';
+    let activeStoreMode = 'varejo';
     let isAdminAuthenticated = false;
     let adminDraftProductImage = '';
+    let adminDraftCorpImage = '';
     let logoClickCount = 0;
     let logoClickTimer = null;
     let deferredInstallPrompt = null;
@@ -1477,10 +1851,12 @@
     let isFirebaseReady = false;
     let authReadyPromise = null;
     let seedingProductsInProgress = false;
+    let seedingCorpInProgress = false;
 
     const activeListeners = {
       settings: false,
       products: false,
+      corporateProducts: false,
       orders: false
     };
 
@@ -1554,6 +1930,10 @@
 
     function getProductsCollectionRef() {
       return getPublicCollectionRef(DB_SCHEMA.products.collection);
+    }
+
+    function getCorporateProductsCollectionRef() {
+      return getPublicCollectionRef(DB_SCHEMA.corporateProducts.collection);
     }
 
     function getOrdersCollectionRef() {
@@ -1642,6 +2022,41 @@
             }
           } finally {
             seedingProductsInProgress = false;
+          }
+          showFirebaseDiagnostic('');
+          setCloudSyncStatus('online', 'Firebase Conectado');
+          return true;
+        }
+
+        if (collectionKey === 'corporateProducts') {
+          if (seedingCorpInProgress) return true;
+          seedingCorpInProgress = true;
+          try {
+            const existingSnap = await getDocs(getCorporateProductsCollectionRef());
+            let hasRealCorp = false;
+            existingSnap.forEach((d) => {
+              if (!d.data()?._isSchemaMeta) hasRealCorp = true;
+            });
+
+            if (!hasRealCorp) {
+              const sourceList = (Array.isArray(corporateProducts) && corporateProducts.length > 0)
+                ? corporateProducts
+                : DEFAULT_CORPORATE_PRODUCTS;
+              const batch = writeBatch(firestoreDb);
+              sourceList.forEach((prod, idx) => {
+                const ref = getPublicDocRef(schema.collection, prod.id);
+                batch.set(ref, {
+                  ...prod,
+                  isCorporateBox: true,
+                  orderIndex: Number(prod.orderIndex || idx + 1),
+                  provisionedAtIso: new Date().toISOString()
+                });
+              });
+              await batch.commit();
+              await recordSystemLog('corporate_products', 'auto_seed_corporate_products', { count: sourceList.length });
+            }
+          } finally {
+            seedingCorpInProgress = false;
           }
           showFirebaseDiagnostic('');
           setCloudSyncStatus('online', 'Firebase Conectado');
@@ -1763,6 +2178,60 @@
       );
     }
 
+    function ensureCorporateProductsListener() {
+      if (!firestoreDb || !currentUser || activeListeners.corporateProducts) return;
+      activeListeners.corporateProducts = true;
+
+      onSnapshot(
+        getCorporateProductsCollectionRef(),
+        async (snapshot) => {
+          showFirebaseDiagnostic('');
+          setCloudSyncStatus('online', 'Firebase Conectado');
+
+          const list = [];
+          snapshot.forEach((docSnap) => {
+            const item = docSnap.data() || {};
+            if (item._isSchemaMeta) return;
+            const unitsPerBox = String(item.unitsPerBox || item.unit || 'Caixa Fechada').trim();
+            list.push({
+              id: String(item.id || docSnap.id),
+              name: String(item.name || 'Caixa Fechada NEY OVOS').trim(),
+              category: String(item.category || 'Caixa 360 Ovos').trim(),
+              unitsPerBox,
+              unit: String(item.unit || `Caixa Fechada • ${unitsPerBox}`).trim(),
+              description: String(item.description || '').trim(),
+              price: Math.max(0, Number(item.price) || 0),
+              badge: String(item.badge || 'Caixa Fechada').trim(),
+              emoji: String(item.emoji || '📦').trim() || '📦',
+              imageDataUrl: typeof item.imageDataUrl === 'string' ? item.imageDataUrl : '',
+              available: item.available !== false,
+              featured: Boolean(item.featured),
+              orderIndex: Number(item.orderIndex || 999)
+            });
+          });
+
+          if (list.length === 0) {
+            await ensureCollectionProvisioned('corporateProducts');
+            return;
+          }
+
+          list.sort((a, b) => (a.orderIndex - b.orderIndex) || a.name.localeCompare(b.name));
+          corporateProducts = list;
+          saveLocalCorporateProducts(corporateProducts);
+          updateCorporateBadgeCount();
+          renderCorporateCategoryFilters();
+          renderCorporateProducts();
+          if (isAdminAuthenticated) {
+            renderAdminCorporateList();
+          }
+        },
+        (err) => {
+          console.warn('Erro listener corporate_products:', err);
+          showFirebaseDiagnostic(err?.message || String(err));
+        }
+      );
+    }
+
     function ensureOrdersListener() {
       if (!firestoreDb || !currentUser || activeListeners.orders) return;
       activeListeners.orders = true;
@@ -1801,6 +2270,7 @@
       if (forceReconnect) {
         activeListeners.settings = false;
         activeListeners.products = false;
+        activeListeners.corporateProducts = false;
         activeListeners.orders = false;
         authReadyPromise = null;
       }
@@ -1834,10 +2304,12 @@
               setCloudSyncStatus('online', 'Firebase Conectado');
               ensureSettingsListener();
               ensureProductsListener();
+              ensureCorporateProductsListener();
               ensureOrdersListener();
 
               await ensureCollectionProvisioned('settings');
               await ensureCollectionProvisioned('products');
+              await ensureCollectionProvisioned('corporateProducts');
               await ensureCollectionProvisioned('orders');
               await ensureCollectionProvisioned('customers');
               await ensureCollectionProvisioned('systemLogs');
@@ -1852,9 +2324,11 @@
             setCloudSyncStatus('online', 'Firebase Conectado');
             ensureSettingsListener();
             ensureProductsListener();
+            ensureCorporateProductsListener();
             ensureOrdersListener();
             await ensureCollectionProvisioned('settings');
             await ensureCollectionProvisioned('products');
+            await ensureCollectionProvisioned('corporateProducts');
             finishAuth(true);
             return;
           }
@@ -1937,6 +2411,50 @@
           await recordSystemLog('products', 'delete_product', { productId });
         } catch (err) {
           console.error('Erro ao excluir produto no Firebase:', err);
+          showFirebaseDiagnostic(err?.message || String(err));
+        }
+      }
+    }
+
+    async function persistCorporateProductToCloudAndLocal(corpObj) {
+      saveLocalCorporateProducts(corporateProducts);
+      const ready = await waitForFirebaseAuthReady();
+      if (ready && firestoreDb && currentUser) {
+        try {
+          ensureCorporateProductsListener();
+          const ref = getPublicDocRef(DB_SCHEMA.corporateProducts.collection, corpObj.id);
+          await setDoc(ref, {
+            ...corpObj,
+            isCorporateBox: true,
+            updatedAtMs: Date.now(),
+            updatedAtIso: new Date().toISOString()
+          });
+          showFirebaseDiagnostic('');
+          setCloudSyncStatus('online', 'Firebase Conectado');
+          await recordSystemLog('corporate_products', 'upsert_corporate_product', { productId: corpObj.id, name: corpObj.name });
+          return true;
+        } catch (err) {
+          console.error('Erro ao salvar caixa fechada no Firebase:', err);
+          showFirebaseDiagnostic(err?.message || String(err));
+          showToast('Erro ao salvar caixa fechada no Firebase. Veja o aviso em vermelho.', 'error');
+          return false;
+        }
+      }
+      showToast('Firebase ainda não conectado. Caixa fechada salva apenas localmente.', 'error');
+      return false;
+    }
+
+    async function deleteCorporateProductFromCloudAndLocal(productId) {
+      saveLocalCorporateProducts(corporateProducts);
+      const ready = await waitForFirebaseAuthReady();
+      if (ready && firestoreDb && currentUser) {
+        try {
+          const ref = getPublicDocRef(DB_SCHEMA.corporateProducts.collection, productId);
+          await deleteDoc(ref);
+          showFirebaseDiagnostic('');
+          await recordSystemLog('corporate_products', 'delete_corporate_product', { productId });
+        } catch (err) {
+          console.error('Erro ao excluir caixa fechada no Firebase:', err);
           showFirebaseDiagnostic(err?.message || String(err));
         }
       }
@@ -2301,6 +2819,43 @@
       } catch (_) {}
     }
 
+    function loadLocalCorporateProducts() {
+      try {
+        const raw = localStorage.getItem(CORP_PRODUCTS_STORAGE_KEY);
+        if (!raw) return deepClone(DEFAULT_CORPORATE_PRODUCTS);
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed) || parsed.length === 0) {
+          return deepClone(DEFAULT_CORPORATE_PRODUCTS);
+        }
+        return parsed.map((item, idx) => {
+          const unitsPerBox = String(item.unitsPerBox || item.unit || 'Caixa Fechada').trim();
+          return {
+            id: String(item.id || `corp-${idx + 1}-${Date.now()}`),
+            name: String(item.name || 'Caixa Fechada NEY OVOS').trim(),
+            category: String(item.category || 'Caixa 360 Ovos').trim(),
+            unitsPerBox,
+            unit: String(item.unit || `Caixa Fechada • ${unitsPerBox}`).trim(),
+            description: String(item.description || '').trim(),
+            price: Math.max(0, Number(item.price) || 0),
+            badge: String(item.badge || 'Caixa Fechada').trim(),
+            emoji: String(item.emoji || '📦').trim() || '📦',
+            imageDataUrl: typeof item.imageDataUrl === 'string' ? item.imageDataUrl : '',
+            available: item.available !== false,
+            featured: Boolean(item.featured),
+            orderIndex: Number(item.orderIndex || idx + 1)
+          };
+        });
+      } catch (_) {
+        return deepClone(DEFAULT_CORPORATE_PRODUCTS);
+      }
+    }
+
+    function saveLocalCorporateProducts(list) {
+      try {
+        localStorage.setItem(CORP_PRODUCTS_STORAGE_KEY, JSON.stringify(list));
+      } catch (_) {}
+    }
+
     function loadLocalConfig() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -2612,7 +3167,49 @@
 
     /**
      * =========================================================================
-     * CATÁLOGO E FILTROS DE PRODUTOS
+     * MODO DE EXIBIÇÃO DA LOJA (VAREJO / VENDAS EMPRESAS)
+     * =========================================================================
+     */
+    window.setStoreMode = function (mode) {
+      activeStoreMode = mode === 'empresas' ? 'empresas' : 'varejo';
+
+      document.querySelectorAll('.store-mode-btn').forEach((btn) => {
+        const isTarget = btn.dataset.storeMode === activeStoreMode;
+        const isHeaderNav = btn.closest('header') !== null;
+
+        if (isHeaderNav) {
+          btn.className = isTarget
+            ? 'store-mode-btn px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-orange-600 text-white shadow-xs transition cursor-pointer'
+            : 'store-mode-btn px-3.5 py-1.5 rounded-xl text-xs font-extrabold text-stone-700 hover:text-orange-700 hover:bg-white transition cursor-pointer';
+        } else {
+          btn.className = isTarget
+            ? 'store-mode-btn flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-xs sm:text-sm font-extrabold bg-orange-600 text-white shadow-sm transition cursor-pointer'
+            : 'store-mode-btn flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-xs sm:text-sm font-extrabold text-stone-700 hover:bg-orange-50 transition cursor-pointer';
+        }
+      });
+
+      const catalogSection = document.getElementById('catalogo');
+      const corpSection = document.getElementById('vendas-empresas');
+
+      if (catalogSection) {
+        catalogSection.classList.toggle('hidden', activeStoreMode === 'empresas');
+      }
+      if (corpSection) {
+        corpSection.classList.toggle('hidden', activeStoreMode === 'varejo');
+      }
+    };
+
+    function updateCorporateBadgeCount() {
+      const badge = document.getElementById('corporateCountBadge');
+      const admBadge = document.getElementById('admTabCorpBadge');
+      const availableCorp = corporateProducts.filter((p) => p.available !== false).length;
+      if (badge) badge.textContent = String(availableCorp);
+      if (admBadge) admBadge.textContent = String(corporateProducts.length);
+    }
+
+    /**
+     * =========================================================================
+     * CATÁLOGO VAREJO E FILTROS DE PRODUTOS
      * =========================================================================
      */
     function getAvailableCategories() {
@@ -2728,7 +3325,7 @@
 
               <button
                 type="button"
-                onclick="addToCart('${escapeHtml(product.id)}')"
+                onclick="addToCart('${escapeHtml(product.id)}', 'varejo')"
                 class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white text-xs sm:text-sm font-extrabold shadow-md shadow-orange-500/20 active:scale-95 transition cursor-pointer"
               >
                 <span>+ Adicionar</span>
@@ -2741,26 +3338,165 @@
 
     /**
      * =========================================================================
+     * VENDAS EMPRESAS (CAIXA FECHADA) — FILTROS E GRADE
+     * =========================================================================
+     */
+    function getAvailableCorporateCategories() {
+      const set = new Set();
+      corporateProducts.forEach((p) => {
+        if (p.available !== false && p.category) {
+          set.add(p.category.trim());
+        }
+      });
+      return Array.from(set);
+    }
+
+    function renderCorporateCategoryFilters() {
+      const container = document.getElementById('corporateCategoryFilters');
+      if (!container) return;
+
+      const categories = getAvailableCorporateCategories();
+      if (selectedCorporateCategory !== 'todos' && !categories.includes(selectedCorporateCategory)) {
+        selectedCorporateCategory = 'todos';
+      }
+
+      const buttons = [
+        { key: 'todos', label: 'Todas as Caixas' },
+        ...categories.map((cat) => ({ key: cat, label: cat }))
+      ];
+
+      container.innerHTML = buttons.map((btn) => {
+        const isActive = selectedCorporateCategory === btn.key;
+        const activeClasses = isActive
+          ? 'bg-stone-900 text-white shadow-sm'
+          : 'bg-white text-stone-700 hover:bg-orange-50 border border-stone-200';
+        return `
+          <button
+            type="button"
+            data-corp-category="${escapeHtml(btn.key)}"
+            class="corp-category-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer ${activeClasses}"
+          >
+            ${escapeHtml(btn.label)}
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.corp-category-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectedCorporateCategory = btn.dataset.corpCategory || 'todos';
+          renderCorporateCategoryFilters();
+          renderCorporateProducts();
+        });
+      });
+    }
+
+    function renderCorporateProducts() {
+      const grid = document.getElementById('corporateProductsGrid');
+      if (!grid) return;
+
+      const availableCorp = corporateProducts.filter((p) => p.available !== false);
+      const filtered = selectedCorporateCategory === 'todos'
+        ? availableCorp
+        : availableCorp.filter((p) => p.category === selectedCorporateCategory);
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white border border-orange-200 rounded-3xl p-10 text-center space-y-2">
+            <p class="text-3xl">📦</p>
+            <h3 class="text-base font-extrabold text-stone-900">Nenhuma caixa fechada disponível nesta categoria</h3>
+            <p class="text-xs sm:text-sm text-stone-500">Cadastre produtos em caixa fechada na aba "Vendas Empresas" do Painel ADM.</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map((boxProd) => {
+        const hasImage = Boolean(boxProd.imageDataUrl);
+        return `
+          <article class="bg-white rounded-3xl border-2 border-orange-200/90 hover:border-orange-400 shadow-xs hover:shadow-lg transition overflow-hidden flex flex-col justify-between">
+            <div>
+              <div class="relative h-44 bg-gradient-to-br from-amber-50 via-orange-50 to-stone-100 flex items-center justify-center overflow-hidden border-b border-orange-100">
+                ${hasImage
+                  ? `<img src="${escapeHtml(boxProd.imageDataUrl)}" alt="${escapeHtml(boxProd.name)}" class="w-full h-full object-cover" />`
+                  : `<span class="text-6xl select-none">${escapeHtml(boxProd.emoji || '📦')}</span>`
+                }
+                <span class="absolute top-3 left-3 px-3 py-1 rounded-full bg-stone-900 text-white text-[11px] font-extrabold shadow-sm">
+                  ${escapeHtml(boxProd.badge || 'Caixa Fechada')}
+                </span>
+                ${boxProd.featured
+                  ? `<span class="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-orange-600 text-white text-[10px] font-extrabold">Empresas</span>`
+                  : ''
+                }
+              </div>
+
+              <div class="p-5 space-y-2">
+                <div class="flex items-center justify-between gap-2 text-[11px] font-bold text-orange-700 uppercase tracking-wider">
+                  <span>${escapeHtml(boxProd.category)}</span>
+                  <span class="px-2 py-0.5 rounded-md bg-orange-50 text-orange-800 border border-orange-200 font-bold normal-case">${escapeHtml(boxProd.unitsPerBox || boxProd.unit)}</span>
+                </div>
+
+                <h3 class="text-lg font-extrabold text-stone-900 leading-snug">
+                  ${escapeHtml(boxProd.name)}
+                </h3>
+
+                <p class="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                  ${escapeHtml(boxProd.description)}
+                </p>
+              </div>
+            </div>
+
+            <div class="px-5 pb-5 pt-3 border-t border-stone-100 flex items-center justify-between gap-3">
+              <div>
+                <span class="block text-[11px] text-stone-400 font-semibold">Preço da caixa fechada</span>
+                <span class="text-xl font-black text-stone-900">${formatBRL(boxProd.price)}</span>
+              </div>
+
+              <button
+                type="button"
+                onclick="addToCart('${escapeHtml(boxProd.id)}', 'empresa')"
+                class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-stone-900 to-stone-800 hover:from-orange-600 hover:to-orange-500 text-white text-xs sm:text-sm font-extrabold shadow-md active:scale-95 transition cursor-pointer"
+              >
+                <span>+ Add Caixa</span>
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    /**
+     * =========================================================================
      * CARRINHO DE COMPRAS E CHECKOUT COM PIX (CARRINHO / ENTREGA)
      * =========================================================================
      */
-    window.addToCart = function (productId) {
-      const product = products.find((p) => p.id === productId);
+    window.addToCart = function (productId, sourceType = 'varejo') {
+      const isCorp = sourceType === 'empresa';
+      const product = isCorp
+        ? corporateProducts.find((p) => p.id === productId)
+        : products.find((p) => p.id === productId);
       if (!product) return;
 
-      const existing = cart.find((item) => item.id === product.id);
+      const cartItemId = isCorp ? `corp:${product.id}` : product.id;
+      const unitLabel = isCorp
+        ? `Caixa Fechada (${product.unitsPerBox || product.unit})`
+        : product.unit;
+
+      const existing = cart.find((item) => item.id === cartItemId);
       if (existing) {
         existing.qty += 1;
         existing.price = product.price;
         existing.name = product.name;
-        existing.unit = product.unit;
+        existing.unit = unitLabel;
+        existing.isCorporateBox = isCorp;
       } else {
         cart.push({
-          id: product.id,
+          id: cartItemId,
+          productId: product.id,
           name: product.name,
-          unit: product.unit,
+          unit: unitLabel,
           price: product.price,
-          qty: 1
+          qty: 1,
+          isCorporateBox: isCorp
         });
       }
 
@@ -2909,7 +3645,7 @@
             </div>
             <h3 class="text-base font-extrabold text-stone-900">Seu carrinho está vazio</h3>
             <p class="text-xs sm:text-sm text-stone-500 max-w-xs mx-auto">
-              Adicione bandejas de ovos do catálogo para calcular o valor e gerar seu Pix.
+              Adicione bandejas de ovos ou caixas fechadas para empresas e calcule seu Pix.
             </p>
           </div>
         `;
@@ -2924,7 +3660,13 @@
       itemsContainer.innerHTML = cart.map((item) => `
         <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-stone-50 border border-stone-200">
           <div class="min-w-0 flex-1">
-            <h4 class="text-sm font-extrabold text-stone-900 truncate">${escapeHtml(item.name)}</h4>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <h4 class="text-sm font-extrabold text-stone-900 truncate">${escapeHtml(item.name)}</h4>
+              ${item.isCorporateBox
+                ? `<span class="px-2 py-0.5 rounded-full bg-stone-900 text-white text-[10px] font-extrabold">Caixa Fechada</span>`
+                : ''
+              }
+            </div>
             <p class="text-xs text-stone-500">${escapeHtml(item.unit || 'Unidade')} • ${formatBRL(item.price)} cada</p>
             <p class="text-xs font-extrabold text-orange-600 mt-0.5">Subtotal: ${formatBRL(item.price * item.qty)}</p>
           </div>
@@ -3012,7 +3754,7 @@
       const customerAddress = (document.getElementById('customerAddress')?.value || '').trim();
 
       if (!customerName) {
-        showToast('Informe seu nome para finalizar o pedido.', 'error');
+        showToast('Informe seu nome ou empresa para finalizar o pedido.', 'error');
         document.getElementById('customerName')?.focus();
         return;
       }
@@ -3036,18 +3778,22 @@
         ? 'PIX PELO CARRINHO (QR Code gerado no pedido)'
         : 'PIX NA ENTREGA (pagamento no recebimento)';
 
+      const hasCorporateItems = cart.some((item) => Boolean(item.isCorporateBox));
+
       await saveOrderToFirebase({
         customerName,
         customerAddress,
         items: deepClone(cart),
         total: Number(subtotal.toFixed(2)),
         paymentMethod: method,
-        paymentLabel
+        paymentLabel,
+        orderChannel: hasCorporateItems ? 'Vendas Empresas / Misto' : 'Varejo'
       });
 
-      const itemsLines = cart.map((item) =>
-        `• ${item.qty}x ${item.name} (${formatBRL(item.price * item.qty)})`
-      ).join('\n');
+      const itemsLines = cart.map((item) => {
+        const tag = item.isCorporateBox ? ' [CAIXA FECHADA]' : '';
+        return `• ${item.qty}x ${item.name}${tag} (${formatBRL(item.price * item.qty)})`;
+      }).join('\n');
 
       let extraPixInfo = '';
       if (method === 'PIX_CARRINHO') {
@@ -3057,7 +3803,7 @@
 
       const message =
         `Olá *${appConfig.storeName || 'NEY OVOS'}*! Gostaria de fazer um pedido:\n\n` +
-        `*Cliente:* ${customerName}\n` +
+        `*Cliente / Empresa:* ${customerName}\n` +
         `*Endereço:* ${customerAddress}\n\n` +
         `*Itens do Pedido:*\n${itemsLines}\n\n` +
         `*Total:* *${formatBRL(subtotal)}*\n` +
@@ -3070,7 +3816,7 @@
 
     /**
      * =========================================================================
-     * PAINEL ADMINISTRATIVO (ADM) — PAGAMENTO PIX, PRODUTOS, PEDIDOS, EMPRESA
+     * PAINEL ADMINISTRATIVO (ADM) — PAGAMENTO PIX, PRODUTOS, EMPRESAS, PEDIDOS
      * =========================================================================
      */
     function openAdminModal() {
@@ -3108,14 +3854,18 @@
       const ready = await waitForFirebaseAuthReady();
       if (ready && firestoreDb && currentUser) {
         await ensureCollectionProvisioned('orders');
+        await ensureCollectionProvisioned('corporateProducts');
         ensureOrdersListener();
         ensureProductsListener();
+        ensureCorporateProductsListener();
       }
 
       populateAdminFormFields();
       updateAdminAppearancePreviews();
       resetProductEditorForm();
+      resetCorporateEditorForm();
       renderAdminProductsList();
+      renderAdminCorporateList();
       renderAdminOrdersList();
       renderAdminExampleQr();
     }
@@ -3131,6 +3881,7 @@
       const panels = {
         pagamento: 'adminTabPagamento',
         produtos: 'adminTabProdutos',
+        empresas: 'adminTabEmpresas',
         pedidos: 'adminTabPedidos',
         empresa: 'adminTabEmpresa',
         aparencia: 'adminTabAparencia'
@@ -3148,6 +3899,12 @@
           ensureProductsListener();
         }
         renderAdminProductsList();
+      } else if (tabName === 'empresas') {
+        if (isFirebaseReady && firestoreDb && currentUser) {
+          await ensureCollectionProvisioned('corporateProducts');
+          ensureCorporateProductsListener();
+        }
+        renderAdminCorporateList();
       } else if (tabName === 'pedidos') {
         if (isFirebaseReady && firestoreDb && currentUser) {
           await ensureCollectionProvisioned('orders');
@@ -3276,7 +4033,7 @@
             : 'bg-orange-100 text-orange-800';
 
         const itemsHtml = Array.isArray(order.items)
-          ? order.items.map((it) => `<li>• ${it.qty}x ${escapeHtml(it.name)} (${formatBRL(Number(it.price || 0) * Number(it.qty || 0))})</li>`).join('')
+          ? order.items.map((it) => `<li>• ${it.qty}x ${escapeHtml(it.name)}${it.isCorporateBox ? ' [CAIXA FECHADA]' : ''} (${formatBRL(Number(it.price || 0) * Number(it.qty || 0))})</li>`).join('')
           : '';
 
         return `
@@ -3334,7 +4091,7 @@
 
     /**
      * =========================================================================
-     * GERENCIAMENTO COMPLETO DE PRODUTOS NO PAINEL ADM
+     * GERENCIAMENTO COMPLETO DE PRODUTOS VAREJO NO PAINEL ADM
      * =========================================================================
      */
     function updateAdminProductEditorPreview() {
@@ -3645,6 +4402,303 @@
       }).join('');
     }
 
+    /**
+     * =========================================================================
+     * GERENCIAMENTO DE CAIXA FECHADA (VENDAS EMPRESAS) NO PAINEL ADM
+     * =========================================================================
+     */
+    function updateAdminCorpEditorPreview() {
+      const imgEl = document.getElementById('admCorpImagePreview');
+      const emojiEl = document.getElementById('admCorpEmojiPreview');
+      const emojiInput = (document.getElementById('admCorpEmoji')?.value || '').trim() || '📦';
+
+      if (emojiEl) emojiEl.textContent = emojiInput;
+
+      if (adminDraftCorpImage) {
+        if (imgEl) {
+          imgEl.src = adminDraftCorpImage;
+          imgEl.classList.remove('hidden');
+        }
+        if (emojiEl) emojiEl.classList.add('hidden');
+      } else {
+        if (imgEl) {
+          imgEl.classList.add('hidden');
+          imgEl.removeAttribute('src');
+        }
+        if (emojiEl) emojiEl.classList.remove('hidden');
+      }
+    }
+
+    function resetCorporateEditorForm() {
+      document.getElementById('admCorpId').value = '';
+      document.getElementById('admCorpFormModeBadge').textContent = 'Nova Caixa Fechada';
+      document.getElementById('admCorpFormTitle').textContent = 'Cadastrar Produto em Caixa Fechada';
+
+      document.getElementById('admCorpName').value = '';
+      document.getElementById('admCorpCategory').value = 'Caixa 360 Ovos';
+      document.getElementById('admCorpPrice').value = '';
+      document.getElementById('admCorpUnitsPerBox').value = '360 ovos (12 bandejas de 30)';
+      document.getElementById('admCorpBadge').value = 'Caixa Fechada';
+      document.getElementById('admCorpEmoji').value = '📦';
+      document.getElementById('admCorpAvailable').checked = true;
+      document.getElementById('admCorpFeatured').checked = false;
+      document.getElementById('admCorpDescription').value = '';
+      document.getElementById('admCorpImageFileInput').value = '';
+
+      adminDraftCorpImage = '';
+      updateAdminCorpEditorPreview();
+    }
+
+    window.editCorporateInAdmin = function (corpId) {
+      const item = corporateProducts.find((p) => p.id === corpId);
+      if (!item) return;
+
+      document.getElementById('admCorpId').value = item.id;
+      document.getElementById('admCorpFormModeBadge').textContent = 'Editando Caixa Fechada';
+      document.getElementById('admCorpFormTitle').textContent = `Editando: ${item.name}`;
+
+      document.getElementById('admCorpName').value = item.name || '';
+      document.getElementById('admCorpCategory').value = item.category || 'Caixa 360 Ovos';
+      document.getElementById('admCorpPrice').value = Number(item.price || 0).toFixed(2);
+      document.getElementById('admCorpUnitsPerBox').value = item.unitsPerBox || item.unit || '';
+      document.getElementById('admCorpBadge').value = item.badge || 'Caixa Fechada';
+      document.getElementById('admCorpEmoji').value = item.emoji || '📦';
+      document.getElementById('admCorpAvailable').checked = item.available !== false;
+      document.getElementById('admCorpFeatured').checked = Boolean(item.featured);
+      document.getElementById('admCorpDescription').value = item.description || '';
+      document.getElementById('admCorpImageFileInput').value = '';
+
+      adminDraftCorpImage = item.imageDataUrl || '';
+      updateAdminCorpEditorPreview();
+
+      document.getElementById('admCorpEditorCard')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      showToast(`Editando caixa "${item.name}".`);
+    };
+
+    async function saveCorporateFromEditor() {
+      const saveBtn = document.getElementById('admSaveCorpBtn');
+      const existingId = (document.getElementById('admCorpId')?.value || '').trim();
+      const name = (document.getElementById('admCorpName')?.value || '').trim();
+      const category = (document.getElementById('admCorpCategory')?.value || '').trim() || 'Caixa 360 Ovos';
+      const rawPrice = Number(document.getElementById('admCorpPrice')?.value);
+      const unitsPerBox = (document.getElementById('admCorpUnitsPerBox')?.value || '').trim() || 'Caixa Fechada';
+      const badge = (document.getElementById('admCorpBadge')?.value || '').trim() || 'Caixa Fechada';
+      const emoji = (document.getElementById('admCorpEmoji')?.value || '').trim() || '📦';
+      const available = Boolean(document.getElementById('admCorpAvailable')?.checked);
+      const featured = Boolean(document.getElementById('admCorpFeatured')?.checked);
+      const description = (document.getElementById('admCorpDescription')?.value || '').trim();
+
+      if (!name) {
+        showToast('Digite o nome da caixa fechada.', 'error');
+        document.getElementById('admCorpName')?.focus();
+        return;
+      }
+
+      if (Number.isNaN(rawPrice) || rawPrice <= 0) {
+        showToast('Informe um preço válido maior que zero para a caixa fechada.', 'error');
+        document.getElementById('admCorpPrice')?.focus();
+        return;
+      }
+
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Salvando...';
+      }
+
+      try {
+        const existingItem = corporateProducts.find((p) => p.id === existingId);
+        const corpData = {
+          id: existingId || `corp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          name,
+          category,
+          unitsPerBox,
+          unit: `Caixa Fechada • ${unitsPerBox}`,
+          description,
+          price: Number(rawPrice.toFixed(2)),
+          badge,
+          emoji,
+          imageDataUrl: adminDraftCorpImage || '',
+          available,
+          featured,
+          orderIndex: existingItem ? Number(existingItem.orderIndex || 1) : corporateProducts.length + 1
+        };
+
+        const idx = corporateProducts.findIndex((p) => p.id === existingId);
+        if (idx !== -1) {
+          corporateProducts[idx] = corpData;
+          const cartTargetId = `corp:${corpData.id}`;
+          cart = cart.map((cItem) => cItem.id === cartTargetId
+            ? { ...cItem, name: corpData.name, price: corpData.price, unit: corpData.unit }
+            : cItem
+          );
+          saveCartToStorage();
+        } else {
+          corporateProducts.unshift(corpData);
+        }
+
+        const saved = await persistCorporateProductToCloudAndLocal(corpData);
+        updateCorporateBadgeCount();
+        renderCorporateCategoryFilters();
+        renderCorporateProducts();
+        renderAdminCorporateList();
+        updateCartUI();
+        resetCorporateEditorForm();
+
+        if (saved) {
+          showToast(`Caixa fechada "${corpData.name}" salva no Firebase!`);
+        }
+      } finally {
+        if (saveBtn) {
+          saveBtn.disabled = false;
+          saveBtn.textContent = 'Salvar Caixa Fechada no Firebase';
+        }
+      }
+    }
+
+    window.toggleCorporateAvailabilityInAdmin = async function (corpId) {
+      const item = corporateProducts.find((p) => p.id === corpId);
+      if (!item) return;
+
+      item.available = !(item.available !== false);
+      await persistCorporateProductToCloudAndLocal(item);
+      updateCorporateBadgeCount();
+      renderCorporateCategoryFilters();
+      renderCorporateProducts();
+      renderAdminCorporateList();
+      showToast(`${item.name}: ${item.available ? 'Disponível para empresas' : 'Oculto / Indisponível'}.`);
+    };
+
+    window.deleteCorporateInAdmin = async function (corpId) {
+      const item = corporateProducts.find((p) => p.id === corpId);
+      if (!item) return;
+
+      corporateProducts = corporateProducts.filter((p) => p.id !== corpId);
+      const cartTargetId = `corp:${corpId}`;
+      cart = cart.filter((c) => c.id !== cartTargetId);
+
+      saveCartToStorage();
+      await deleteCorporateProductFromCloudAndLocal(corpId);
+      updateCorporateBadgeCount();
+      renderCorporateCategoryFilters();
+      renderCorporateProducts();
+      renderAdminCorporateList();
+      updateCartUI();
+
+      if (document.getElementById('admCorpId')?.value === corpId) {
+        resetCorporateEditorForm();
+      }
+      showToast(`Caixa fechada "${item.name}" removida.`);
+    };
+
+    async function restoreDefaultCorporateCatalog() {
+      const previousIds = corporateProducts.map((p) => p.id);
+      corporateProducts = deepClone(DEFAULT_CORPORATE_PRODUCTS);
+      saveLocalCorporateProducts(corporateProducts);
+
+      const ready = await waitForFirebaseAuthReady();
+      if (ready && firestoreDb && currentUser) {
+        try {
+          const batch = writeBatch(firestoreDb);
+          previousIds.forEach((oldId) => {
+            if (oldId !== '_schema_meta') {
+              batch.delete(getPublicDocRef(DB_SCHEMA.corporateProducts.collection, oldId));
+            }
+          });
+          DEFAULT_CORPORATE_PRODUCTS.forEach((prod) => {
+            batch.set(getPublicDocRef(DB_SCHEMA.corporateProducts.collection, prod.id), {
+              ...prod,
+              isCorporateBox: true
+            });
+          });
+          await batch.commit();
+          showFirebaseDiagnostic('');
+          await recordSystemLog('corporate_products', 'restore_default_corporate', { count: DEFAULT_CORPORATE_PRODUCTS.length });
+        } catch (err) {
+          console.error('Erro ao restaurar caixas fechadas no Firebase:', err);
+          showFirebaseDiagnostic(err?.message || String(err));
+        }
+      }
+
+      selectedCorporateCategory = 'todos';
+      resetCorporateEditorForm();
+      updateCorporateBadgeCount();
+      renderCorporateCategoryFilters();
+      renderCorporateProducts();
+      renderAdminCorporateList();
+      showToast('Catálogo padrão de caixas fechadas restaurado!');
+    }
+
+    function renderAdminCorporateList() {
+      const container = document.getElementById('admCorpListContainer');
+      const countLabel = document.getElementById('admCorpCountLabel');
+      if (!container) return;
+
+      if (countLabel) countLabel.textContent = String(corporateProducts.length);
+
+      if (corporateProducts.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full bg-stone-50 border border-stone-200 rounded-2xl p-6 text-center text-xs sm:text-sm text-stone-500">
+            Nenhuma caixa fechada cadastrada. Use o formulário acima para cadastrar o primeiro item empresarial.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = corporateProducts.map((p) => {
+        const isAvail = p.available !== false;
+        return `
+          <div class="bg-white border border-stone-200 hover:border-orange-300 rounded-2xl p-4 flex gap-3.5 items-start justify-between transition">
+            <div class="flex gap-3 min-w-0 flex-1">
+              <div class="w-16 h-16 rounded-2xl bg-orange-50 border border-orange-100 flex items-center justify-center overflow-hidden shrink-0">
+                ${p.imageDataUrl
+                  ? `<img src="${escapeHtml(p.imageDataUrl)}" alt="${escapeHtml(p.name)}" class="w-full h-full object-cover" />`
+                  : `<span class="text-2xl">${escapeHtml(p.emoji || '📦')}</span>`
+                }
+              </div>
+
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-stone-900 text-white">${escapeHtml(p.badge || 'Caixa Fechada')}</span>
+                  <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-orange-100 text-orange-700">${escapeHtml(p.category)}</span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isAvail ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-200 text-stone-600'}">
+                    ${isAvail ? 'Ativo' : 'Indisponível'}
+                  </span>
+                </div>
+
+                <h5 class="text-sm font-extrabold text-stone-900 truncate">${escapeHtml(p.name)}</h5>
+                <p class="text-xs font-black text-orange-600">${formatBRL(p.price)} <span class="text-stone-500 font-semibold">• ${escapeHtml(p.unitsPerBox || p.unit)}</span></p>
+                ${p.description ? `<p class="text-[11px] text-stone-500 line-clamp-2">${escapeHtml(p.description)}</p>` : ''}
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-1.5 shrink-0">
+              <button
+                type="button"
+                onclick="editCorporateInAdmin('${escapeHtml(p.id)}')"
+                class="px-2.5 py-1.5 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 text-[11px] font-extrabold transition cursor-pointer"
+              >
+                Editar
+              </button>
+              <button
+                type="button"
+                onclick="toggleCorporateAvailabilityInAdmin('${escapeHtml(p.id)}')"
+                class="px-2.5 py-1.5 rounded-xl bg-stone-50 hover:bg-stone-100 text-stone-700 border border-stone-200 text-[11px] font-bold transition cursor-pointer"
+              >
+                ${isAvail ? 'Ocultar' : 'Ativar'}
+              </button>
+              <button
+                type="button"
+                onclick="deleteCorporateInAdmin('${escapeHtml(p.id)}')"
+                class="px-2.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-[11px] font-bold transition cursor-pointer"
+              >
+                Excluir
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
     function readLocalImageFile(file, onSuccess, options = {}) {
       if (!file) return;
 
@@ -3800,16 +4854,19 @@
       try {
         appConfig = deepClone(DEFAULT_CONFIG);
         selectedCategory = 'todos';
+        selectedCorporateCategory = 'todos';
         adminDraftProductImage = '';
+        adminDraftCorpImage = '';
 
         await persistConfigToCloudAndLocal(appConfig);
         await restoreDefaultCatalog();
+        await restoreDefaultCorporateCatalog();
 
         populateAdminFormFields();
         updateAdminAppearancePreviews();
         applyConfigToUI();
         renderAdminExampleQr();
-        showToast('Configurações e catálogo padrão restaurados no Firebase!');
+        showToast('Configurações e catálogos padrão restaurados no Firebase!');
       } finally {
         if (restoreBtn) {
           restoreBtn.disabled = false;
@@ -3829,10 +4886,23 @@
 
       renderCategoryFilters();
       renderProducts();
+      updateCorporateBadgeCount();
+      renderCorporateCategoryFilters();
+      renderCorporateProducts();
+      window.setStoreMode('varejo');
       applyConfigToUI();
       setupPwaManifestAndWorker();
       updateInstallAppButtonVisibility();
       initFirebaseBackend();
+
+      document.querySelectorAll('.store-mode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const mode = btn.dataset.storeMode || 'varejo';
+          window.setStoreMode(mode);
+          const targetId = mode === 'empresas' ? 'vendas-empresas' : 'catalogo';
+          document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      });
 
       document.getElementById('retryFirebaseConnectBtn')?.addEventListener('click', () => {
         initFirebaseBackend(true);
@@ -3932,6 +5002,7 @@
         btn.addEventListener('click', () => switchAdminTab(btn.dataset.adminTab));
       });
 
+      // Eventos Produtos Varejo
       document.getElementById('admNewProductBtn')?.addEventListener('click', resetProductEditorForm);
       document.getElementById('admCancelEditProductBtn')?.addEventListener('click', resetProductEditorForm);
       document.getElementById('admSaveProductBtn')?.addEventListener('click', saveProductFromEditor);
@@ -3954,6 +5025,31 @@
         if (inputEl) inputEl.value = '';
         updateAdminProductEditorPreview();
         showToast('Imagem do produto removida.');
+      });
+
+      // Eventos Vendas Empresas (Caixa Fechada)
+      document.getElementById('admNewCorpBtn')?.addEventListener('click', resetCorporateEditorForm);
+      document.getElementById('admCancelEditCorpBtn')?.addEventListener('click', resetCorporateEditorForm);
+      document.getElementById('admSaveCorpBtn')?.addEventListener('click', saveCorporateFromEditor);
+      document.getElementById('admRestoreCorpBtn')?.addEventListener('click', restoreDefaultCorporateCatalog);
+      document.getElementById('admCorpEmoji')?.addEventListener('input', updateAdminCorpEditorPreview);
+
+      document.getElementById('admCorpImageFileInput')?.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        const compress = Boolean(document.getElementById('admCorpCompressImage')?.checked);
+        readLocalImageFile(file, (dataUrl) => {
+          adminDraftCorpImage = dataUrl;
+          updateAdminCorpEditorPreview();
+          showToast('Foto da caixa fechada carregada na prévia!');
+        }, { compress, maxDim: 680 });
+      });
+
+      document.getElementById('admRemoveCorpImageBtn')?.addEventListener('click', () => {
+        adminDraftCorpImage = '';
+        const inputEl = document.getElementById('admCorpImageFileInput');
+        if (inputEl) inputEl.value = '';
+        updateAdminCorpEditorPreview();
+        showToast('Foto da caixa fechada removida.');
       });
 
       ['admPixKey', 'admPixMerchantName', 'admPixMerchantCity', 'admPixTxId'].forEach((id) => {
