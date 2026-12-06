@@ -1134,7 +1134,7 @@
               <div>
                 <h3 class="text-base sm:text-lg font-black text-stone-900">Cadastro de Produtos em Caixa Fechada (Vendas Empresas)</h3>
                 <p class="text-xs sm:text-sm text-stone-600">
-                  Cadastre caixas fechadas com quantidade de unidades/bandejas por caixa, preço da caixa e condições comerciais para empresas.
+                  Cadastre caixas fechadas com quantidade de unidades/bandejas por caixa, preço opcional e condições comerciais para empresas.
                 </p>
               </div>
               <div class="flex flex-wrap items-center gap-2 shrink-0">
@@ -1252,13 +1252,13 @@
 
                   <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
-                      <label for="admCorpPrice" class="block text-xs font-bold text-stone-700 mb-1">Preço da Caixa Fechada (R$) *</label>
+                      <label for="admCorpPrice" class="block text-xs font-bold text-stone-700 mb-1">Preço da Caixa Fechada (R$) (opcional)</label>
                       <input
                         id="admCorpPrice"
                         type="number"
                         step="0.01"
                         min="0"
-                        placeholder="239.00"
+                        placeholder="Ex: 239.00 (opcional)"
                         class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none text-sm font-bold"
                       />
                     </div>
@@ -1544,21 +1544,22 @@
 
         </div>
 
-        <<!-- Rodapé Fixo do Painel ADM com Salvar -->
-    <div class="px-5 sm:px-7 py-4 bg-stone-50 border-t border-stone-200 flex flex-col sm:flex-row items-center justify-end gap-3 shrink-0">
-      <div class="w-full sm:w-auto flex items-center gap-2.5">
-        <button
-          id="saveAdminSettingsBtn"
-          type="button"
-          class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white text-xs sm:text-sm font-extrabold shadow-md shadow-orange-500/20 transition cursor-pointer"
-        >
-          Salvar no Firebase
-        </button>
+        <!-- Rodapé Fixo do Painel ADM com Salvar -->
+        <div class="px-5 sm:px-7 py-4 bg-stone-50 border-t border-stone-200 flex flex-col sm:flex-row items-center justify-end gap-3 shrink-0">
+          <div class="w-full sm:w-auto flex items-center gap-2.5">
+            <button
+              id="saveAdminSettingsBtn"
+              type="button"
+              class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white text-xs sm:text-sm font-extrabold shadow-md shadow-orange-500/20 transition cursor-pointer"
+            >
+              Salvar no Firebase
+            </button>
+          </div>
+        </div>
       </div>
+
     </div>
   </div>
-
-</div>
 
   <!-- ==================== JAVASCRIPT COMPLETO + FIREBASE EM TEMPO REAL ==================== -->
   <script type="module">
@@ -1860,11 +1861,6 @@
       orders: false
     };
 
-    /**
-     * =========================================================================
-     * INICIALIZAÇÃO DO FIREBASE (AUTH + CRIAÇÃO INICIAL + LISTENERS ATIVOS)
-     * =========================================================================
-     */
     function setCloudSyncStatus(status, label) {
       const badge = document.getElementById('cloudSyncBadge');
       if (!badge) return;
@@ -2467,7 +2463,7 @@
         const normalizedSlug = `${customerName || 'cliente'}-${customerAddress || ''}`
           .toLowerCase()
           .normalize('NFD')
-          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[̀-ͯ]/g, '')
           .replace(/[^a-z0-9]+/g, '-')
           .replace(/^-|-$/g, '')
           .slice(0, 60) || `cli-${Date.now()}`;
@@ -2556,11 +2552,6 @@
       }
     }
 
-    /**
-     * =========================================================================
-     * SUPORTE A PWA (INSTALAR COMO APP NO CELULAR / COMPUTADOR)
-     * =========================================================================
-     */
     function generateAppIconDataUrl(size = 512, customLogoDataUrl = '') {
       try {
         const canvas = document.createElement('canvas');
@@ -2755,11 +2746,6 @@
       showToast('No navegador, toque no menu (⋮) e selecione "Instalar aplicativo" ou "Adicionar à tela inicial".');
     }
 
-    /**
-     * =========================================================================
-     * CACHE LOCAL (FALLBACK E RÁPIDO CARREGAMENTO INICIAL)
-     * =========================================================================
-     */
     window.handleLogoError = function () {
       const logoImg = document.getElementById('headerLogoImg');
       const logoDefault = document.getElementById('headerLogoDefault');
@@ -2932,11 +2918,6 @@
       }, 3200);
     }
 
-    /**
-     * =========================================================================
-     * GERADOR PIX EMV / BR CODE COM CRC16-CCITT (0xFFFF) VÁLIDO
-     * =========================================================================
-     */
     function formatEmvField(id, value) {
       const strValue = String(value ?? '');
       const len = String(strValue.length).padStart(2, '0');
@@ -2961,7 +2942,7 @@
     function sanitizeEmvText(text, maxLength, fallback = '') {
       const normalized = String(text || '')
         .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[̀-ͯ]/g, '')
         .replace(/[^A-Za-z0-9 .\-]/g, ' ')
         .replace(/\s+/g, ' ')
         .trim()
@@ -3014,7 +2995,7 @@
       const city = sanitizeEmvText(merchantCity, 15, 'LIMEIRA');
       const rawTx = String(txId || '')
         .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[̀-ͯ]/g, '')
         .replace(/[^A-Za-z0-9]/g, '')
         .slice(0, 25);
       const cleanTxId = rawTx || '***';
@@ -3084,11 +3065,6 @@
       }
     }
 
-    /**
-     * =========================================================================
-     * APLICAÇÃO DE CONFIGURAÇÕES NA INTERFACE
-     * =========================================================================
-     */
     function applyConfigToUI() {
       const storeName = appConfig.storeName || 'NEY OVOS';
       document.title = `${storeName} — Ovos Frescos Direto do Produtor`;
@@ -3165,11 +3141,6 @@
       updateCartUI();
     }
 
-    /**
-     * =========================================================================
-     * MODO DE EXIBIÇÃO DA LOJA (VAREJO / VENDAS EMPRESAS)
-     * =========================================================================
-     */
     window.setStoreMode = function (mode) {
       activeStoreMode = mode === 'empresas' ? 'empresas' : 'varejo';
 
@@ -3207,11 +3178,6 @@
       if (admBadge) admBadge.textContent = String(corporateProducts.length);
     }
 
-    /**
-     * =========================================================================
-     * CATÁLOGO VAREJO E FILTROS DE PRODUTOS
-     * =========================================================================
-     */
     function getAvailableCategories() {
       const set = new Set();
       products.forEach((p) => {
@@ -3336,11 +3302,6 @@
       }).join('');
     }
 
-    /**
-     * =========================================================================
-     * VENDAS EMPRESAS (CAIXA FECHADA) — FILTROS E GRADE
-     * =========================================================================
-     */
     function getAvailableCorporateCategories() {
       const set = new Set();
       corporateProducts.forEach((p) => {
@@ -3448,7 +3409,7 @@
             <div class="px-5 pb-5 pt-3 border-t border-stone-100 flex items-center justify-between gap-3">
               <div>
                 <span class="block text-[11px] text-stone-400 font-semibold">Preço da caixa fechada</span>
-                <span class="text-xl font-black text-stone-900">${formatBRL(boxProd.price)}</span>
+                <span class="text-xl font-black text-stone-900">${Number(boxProd.price) > 0 ? formatBRL(boxProd.price) : 'Sob consulta'}</span>
               </div>
 
               <button
@@ -3464,11 +3425,6 @@
       }).join('');
     }
 
-    /**
-     * =========================================================================
-     * CARRINHO DE COMPRAS E CHECKOUT COM PIX (CARRINHO / ENTREGA)
-     * =========================================================================
-     */
     window.addToCart = function (productId, sourceType = 'varejo') {
       const isCorp = sourceType === 'empresa';
       const product = isCorp
@@ -3814,11 +3770,6 @@
       showToast('Pedido registrado no sistema e redirecionado ao WhatsApp!');
     }
 
-    /**
-     * =========================================================================
-     * PAINEL ADMINISTRATIVO (ADM) — PAGAMENTO PIX, PRODUTOS, EMPRESAS, PEDIDOS
-     * =========================================================================
-     */
     function openAdminModal() {
       const overlay = document.getElementById('adminModalOverlay');
       if (!overlay) return;
@@ -3990,11 +3941,6 @@
       }
     }
 
-    /**
-     * =========================================================================
-     * ABA PEDIDOS RECEBIDOS NO PAINEL ADM
-     * =========================================================================
-     */
     window.changeOrderStatusAdmin = function (orderId, status) {
       updateOrderStatusInFirebase(orderId, status);
     };
@@ -4089,11 +4035,6 @@
       }).join('');
     }
 
-    /**
-     * =========================================================================
-     * GERENCIAMENTO COMPLETO DE PRODUTOS VAREJO NO PAINEL ADM
-     * =========================================================================
-     */
     function updateAdminProductEditorPreview() {
       const imgEl = document.getElementById('admProdImagePreview');
       const emojiEl = document.getElementById('admProdEmojiPreview');
@@ -4402,11 +4343,6 @@
       }).join('');
     }
 
-    /**
-     * =========================================================================
-     * GERENCIAMENTO DE CAIXA FECHADA (VENDAS EMPRESAS) NO PAINEL ADM
-     * =========================================================================
-     */
     function updateAdminCorpEditorPreview() {
       const imgEl = document.getElementById('admCorpImagePreview');
       const emojiEl = document.getElementById('admCorpEmojiPreview');
@@ -4459,7 +4395,7 @@
 
       document.getElementById('admCorpName').value = item.name || '';
       document.getElementById('admCorpCategory').value = item.category || 'Caixa 360 Ovos';
-      document.getElementById('admCorpPrice').value = Number(item.price || 0).toFixed(2);
+      document.getElementById('admCorpPrice').value = Number(item.price) > 0 ? Number(item.price).toFixed(2) : '';
       document.getElementById('admCorpUnitsPerBox').value = item.unitsPerBox || item.unit || '';
       document.getElementById('admCorpBadge').value = item.badge || 'Caixa Fechada';
       document.getElementById('admCorpEmoji').value = item.emoji || '📦';
@@ -4480,7 +4416,8 @@
       const existingId = (document.getElementById('admCorpId')?.value || '').trim();
       const name = (document.getElementById('admCorpName')?.value || '').trim();
       const category = (document.getElementById('admCorpCategory')?.value || '').trim() || 'Caixa 360 Ovos';
-      const rawPrice = Number(document.getElementById('admCorpPrice')?.value);
+      const rawPriceInput = (document.getElementById('admCorpPrice')?.value || '').trim();
+      const rawPrice = rawPriceInput === '' ? 0 : Number(rawPriceInput);
       const unitsPerBox = (document.getElementById('admCorpUnitsPerBox')?.value || '').trim() || 'Caixa Fechada';
       const badge = (document.getElementById('admCorpBadge')?.value || '').trim() || 'Caixa Fechada';
       const emoji = (document.getElementById('admCorpEmoji')?.value || '').trim() || '📦';
@@ -4494,8 +4431,8 @@
         return;
       }
 
-      if (Number.isNaN(rawPrice) || rawPrice <= 0) {
-        showToast('Informe um preço válido maior que zero para a caixa fechada.', 'error');
+      if (Number.isNaN(rawPrice) || rawPrice < 0) {
+        showToast('Informe um preço válido ou deixe em branco.', 'error');
         document.getElementById('admCorpPrice')?.focus();
         return;
       }
@@ -4646,6 +4583,7 @@
 
       container.innerHTML = corporateProducts.map((p) => {
         const isAvail = p.available !== false;
+        const priceLabel = Number(p.price) > 0 ? formatBRL(p.price) : 'Sob consulta';
         return `
           <div class="bg-white border border-stone-200 hover:border-orange-300 rounded-2xl p-4 flex gap-3.5 items-start justify-between transition">
             <div class="flex gap-3 min-w-0 flex-1">
@@ -4666,7 +4604,7 @@
                 </div>
 
                 <h5 class="text-sm font-extrabold text-stone-900 truncate">${escapeHtml(p.name)}</h5>
-                <p class="text-xs font-black text-orange-600">${formatBRL(p.price)} <span class="text-stone-500 font-semibold">• ${escapeHtml(p.unitsPerBox || p.unit)}</span></p>
+                <p class="text-xs font-black text-orange-600">${priceLabel} <span class="text-stone-500 font-semibold">• ${escapeHtml(p.unitsPerBox || p.unit)}</span></p>
                 ${p.description ? `<p class="text-[11px] text-stone-500 line-clamp-2">${escapeHtml(p.description)}</p>` : ''}
               </div>
             </div>
@@ -4844,42 +4782,6 @@
       }
     }
 
-    async function restoreDefaultSettings() {
-      const restoreBtn = document.getElementById('restoreDefaultBtn');
-      if (restoreBtn) {
-        restoreBtn.disabled = true;
-        restoreBtn.textContent = 'Restaurando...';
-      }
-
-      try {
-        appConfig = deepClone(DEFAULT_CONFIG);
-        selectedCategory = 'todos';
-        selectedCorporateCategory = 'todos';
-        adminDraftProductImage = '';
-        adminDraftCorpImage = '';
-
-        await persistConfigToCloudAndLocal(appConfig);
-        await restoreDefaultCatalog();
-        await restoreDefaultCorporateCatalog();
-
-        populateAdminFormFields();
-        updateAdminAppearancePreviews();
-        applyConfigToUI();
-        renderAdminExampleQr();
-        showToast('Configurações e catálogos padrão restaurados no Firebase!');
-      } finally {
-        if (restoreBtn) {
-          restoreBtn.disabled = false;
-          restoreBtn.textContent = 'Restaurar Padrão';
-        }
-      }
-    }
-
-    /**
-     * =========================================================================
-     * INICIALIZAÇÃO E EVENTOS GERAIS
-     * =========================================================================
-     */
     document.addEventListener('DOMContentLoaded', () => {
       const yearEl = document.getElementById('currentYear');
       if (yearEl) yearEl.textContent = String(new Date().getFullYear());
@@ -4926,7 +4828,6 @@
 
       document.getElementById('installAppBtn')?.addEventListener('click', handleInstallAppClick);
 
-      // Eventos do Carrinho
       document.getElementById('openCartBtn')?.addEventListener('click', window.openCartDrawer);
       document.getElementById('closeCartBtn')?.addEventListener('click', closeCartDrawer);
       document.getElementById('cartDrawerOverlay')?.addEventListener('click', (e) => {
@@ -4941,7 +4842,6 @@
       document.getElementById('clearCartBtn')?.addEventListener('click', clearCart);
       document.getElementById('finishOrderWhatsappBtn')?.addEventListener('click', finishOrderOnWhatsapp);
 
-      // Eventos do Painel ADM (aberto ao clicar 5 vezes na logo)
       const logoTrigger = document.getElementById('headerLogoTrigger');
       if (logoTrigger) {
         logoTrigger.addEventListener('click', () => {
@@ -5002,7 +4902,6 @@
         btn.addEventListener('click', () => switchAdminTab(btn.dataset.adminTab));
       });
 
-      // Eventos Produtos Varejo
       document.getElementById('admNewProductBtn')?.addEventListener('click', resetProductEditorForm);
       document.getElementById('admCancelEditProductBtn')?.addEventListener('click', resetProductEditorForm);
       document.getElementById('admSaveProductBtn')?.addEventListener('click', saveProductFromEditor);
@@ -5027,7 +4926,6 @@
         showToast('Imagem do produto removida.');
       });
 
-      // Eventos Vendas Empresas (Caixa Fechada)
       document.getElementById('admNewCorpBtn')?.addEventListener('click', resetCorporateEditorForm);
       document.getElementById('admCancelEditCorpBtn')?.addEventListener('click', resetCorporateEditorForm);
       document.getElementById('admSaveCorpBtn')?.addEventListener('click', saveCorporateFromEditor);
@@ -5100,7 +4998,6 @@
       });
 
       document.getElementById('saveAdminSettingsBtn')?.addEventListener('click', saveAdminSettings);
-      document.getElementById('restoreDefaultBtn')?.addEventListener('click', restoreDefaultSettings);
     });
   </script>
 </body>
